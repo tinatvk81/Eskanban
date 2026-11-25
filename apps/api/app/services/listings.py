@@ -11,7 +11,9 @@ from app.services.auth import AuthContext
 from app.services.properties import create_property
 
 
-def add_from_link(session: Session, actor: AuthContext, data: dict[str, Any]) -> tuple[ListingInbox, SourceListing]:
+def add_from_link(
+    session: Session, actor: AuthContext, data: dict[str, Any]
+) -> tuple[ListingInbox, SourceListing]:
     key = source_registry.detect_from_url(data["url"])
     if key is None:
         raise InvalidInput("could not recognize the source from this link")
@@ -27,17 +29,24 @@ def add_from_link(session: Session, actor: AuthContext, data: dict[str, Any]) ->
         session.add(listing)
 
     for field in (
-        "title", "owner_name", "owner_phone", "address", "city_id", "district",
-        "deal_type", "property_types", "price_total", "deposit", "monthly_rent",
+        "title",
+        "owner_name",
+        "owner_phone",
+        "address",
+        "city_id",
+        "district",
+        "deal_type",
+        "property_types",
+        "price_total",
+        "deposit",
+        "monthly_rent",
     ):
         value = data.get(field)
         if value:
             setattr(listing, field, value)
     session.flush()
 
-    inbox = session.scalar(
-        select(ListingInbox).where(ListingInbox.source_listing_id == listing.id)
-    )
+    inbox = session.scalar(select(ListingInbox).where(ListingInbox.source_listing_id == listing.id))
     if inbox is None:
         inbox = ListingInbox(source_listing_id=listing.id, status="new")
         session.add(inbox)
@@ -52,8 +61,10 @@ def list_listings(session: Session, status: str | None, page: int, page_size: in
     if status:
         stmt = stmt.where(ListingInbox.status == status)
 
-    count_stmt = select(func.count()).select_from(ListingInbox).join(
-        SourceListing, SourceListing.id == ListingInbox.source_listing_id
+    count_stmt = (
+        select(func.count())
+        .select_from(ListingInbox)
+        .join(SourceListing, SourceListing.id == ListingInbox.source_listing_id)
     )
     if status:
         count_stmt = count_stmt.where(ListingInbox.status == status)
@@ -70,7 +81,9 @@ def _get_inbox(session: Session, listing_inbox_id: uuid.UUID) -> ListingInbox:
     return inbox
 
 
-def dismiss_listing(session: Session, listing_inbox_id: uuid.UUID) -> tuple[ListingInbox, SourceListing]:
+def dismiss_listing(
+    session: Session, listing_inbox_id: uuid.UUID
+) -> tuple[ListingInbox, SourceListing]:
     inbox = _get_inbox(session, listing_inbox_id)
     inbox.status = "dismissed"
     session.flush()
@@ -78,7 +91,9 @@ def dismiss_listing(session: Session, listing_inbox_id: uuid.UUID) -> tuple[List
     return inbox, listing
 
 
-def convert_listing(session, actor: AuthContext, listing_inbox_id: uuid.UUID, property_values: dict[str, Any]):
+def convert_listing(
+    session, actor: AuthContext, listing_inbox_id: uuid.UUID, property_values: dict[str, Any]
+):
     inbox = _get_inbox(session, listing_inbox_id)
     listing = session.get(SourceListing, inbox.source_listing_id)
 

@@ -14,12 +14,24 @@ router = APIRouter(prefix="/listings", tags=["listings"])
 
 def _to_out(inbox, listing) -> ListingOut:
     return ListingOut(
-        id=inbox.id, source=listing.source, external_id=listing.external_id, url=listing.url,
-        title=listing.title, owner_name=listing.owner_name, owner_phone=listing.owner_phone,
-        address=listing.address, city_id=listing.city_id, district=listing.district,
-        deal_type=listing.deal_type, property_types=listing.property_types,
-        price_total=listing.price_total, deposit=listing.deposit, monthly_rent=listing.monthly_rent,
-        posted_at=listing.posted_at, is_gone=listing.is_gone, status=inbox.status,
+        id=inbox.id,
+        source=listing.source,
+        external_id=listing.external_id,
+        url=listing.url,
+        title=listing.title,
+        owner_name=listing.owner_name,
+        owner_phone=listing.owner_phone,
+        address=listing.address,
+        city_id=listing.city_id,
+        district=listing.district,
+        deal_type=listing.deal_type,
+        property_types=listing.property_types,
+        price_total=listing.price_total,
+        deposit=listing.deposit,
+        monthly_rent=listing.monthly_rent,
+        posted_at=listing.posted_at,
+        is_gone=listing.is_gone,
+        status=inbox.status,
         converted_property_id=inbox.converted_property_id,
     )
 
@@ -35,7 +47,9 @@ def list_listings(
     rows, total = svc.list_listings(db, status, page, page_size)
     items = [_to_out(inbox, listing) for inbox, listing in rows]
     total_pages = (total + page_size - 1) // page_size if total else 0
-    return ListingPage(items=items, total=total, page=page, page_size=page_size, total_pages=total_pages)
+    return ListingPage(
+        items=items, total=total, page=page, page_size=page_size, total_pages=total_pages
+    )
 
 
 @router.post("/from-link", response_model=ListingOut, status_code=201)
