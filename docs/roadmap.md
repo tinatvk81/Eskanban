@@ -377,7 +377,7 @@ Status: design approved by the owner 2026-11-22; implementation proceeds slice b
 | S3.kilid | Kilid connector | [ ] | [ ] | [ ] | [ ] |
 | S4 | Source and owner-only filters, cross-source duplicate hints | [ ] | [ ] | [ ] | [ ] |
 
-**S2 progress (2026-11-24):** S2.1 (contract + mapper), S2.2 (ingestion service) and S2.3 (full-cycle tests) are done and verified; S2.4 (CLI + kill switch), S2.5 (run status + 90-day cleanup) and S2.6 (frontend last-run status) are pending. The S2 boxes above stay open until S2 closes. Details: the F7 / S2.x implementation logs below.
+**S2 progress (updated 2026-11-25):** S2.1 (contract + mapper), S2.2 (ingestion service), S2.3 (full-cycle tests) and S2.4 (CLI + kill switch) are complete. S2.5 (run history + 90-day Gone cleanup) is in progress; S2.6 (Frontend last-run status) is pending. The S2 boxes above stay open until all S2 work is verified. Details: the F7 / S2.x implementation logs below.
 
 Further sources from `docs/listing-sources.md` get their own S3 row when the owner decides.
 
@@ -560,3 +560,32 @@ test and documentation criteria are verified.
 
 **S2.4 status: COMPLETE.** The F7 status matrix row for S2 stays open until S2.5–S2.6 are done.
 **Next:** S2.5 — run status records and 90-day Gone cleanup.
+
+
+## F7 / S2.5 progress — ingestion run history — 2026-11-25
+
+**Scope:** persist an independent execution history for each actual ingestion run.
+
+**Implementation:**
+- `cmd_ingest` validates the kill switch, source status and connector registration before creating a run.
+- A `running` record is committed in its own transaction before ingestion starts.
+- Listing ingestion runs in a separate transaction.
+- Successful runs are finalized as `succeeded`, with records seen, created and updated counters.
+- Failed runs are finalized as `failed`, with a bounded error message. Listing changes are rolled back independently, preserving the run record.
+- Gate rejections do not create run records because no ingestion execution has started.
+- `listings_marked_gone` remains zero. Gone detection is not implemented until connector snapshot completeness can be established.
+
+**Verification:** pending.
+
+**Not included:** 90-day Gone cleanup and Frontend last-run status. S2.5 remains open until cleanup is implemented and verified; S2.6 remains open until the Frontend status is implemented and verified.
+
+## F7 / S3.sheypoor — preparation log — 2026-11-25
+
+**Status: NOT STARTED. The access gate is pending. No connector code and no live request exist.**
+
+- Official API or partner access: none found by search (2026-11-25). Two unofficial MIT-licensed projects use the site's own JSON API (`www.sheypoor.com/api/v10.0.0`); one of them uses a Chrome-impersonating client, which our rules forbid.
+- robots.txt was read via `curl` from WSL on 2026-11-25 (HTTP 200; see docs/listing-sources.md for the rules). The terms of use have not been read by us yet.
+- `/faq` was seen only as a search snippet (ad posting, editing, payments, shops, secure purchase). It showed no statement about automated access. `/create-shop-landing` could not be retrieved.
+- Owner-only detection is unverified. Hypothesis to test on real samples: ads from a Sheypoor shop are business sellers. Seller phone is reportedly hidden behind a tap in the app (third-party source), so do not rely on `owner_phone`.
+- Design notes from the S2 contract: a connector yields raw mappings with the keys of `NormalizedListing`; it has no database access, so `city_id` stays `None` unless resolved elsewhere. `run_source` fetches everything before writing, so rate limiting and the stop on `403`/`429` must live inside the connector.
+- Blockers: verify and commit S2.5 (run history; 90-day cleanup still open), the owner's gate decision, and reading the terms of use (robots.txt was read on 2026-11-25).

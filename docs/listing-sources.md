@@ -1,6 +1,6 @@
 # Listing sources registry
 
-Last updated: 2026-11-22. Owner: Tina. This file is the human-readable list of every site we ingest listings from, or may ingest from later. The code registry lives in `apps/api/app/domain/sources.py` (created in F7 slice S1) and must match this file.
+Last updated: 2026-11-25. Owner: Tina. This file is the human-readable list of every site we ingest listings from, or may ingest from later. The code registry lives in `apps/api/app/domain/sources.py` (created in F7 slice S1) and must match this file.
 
 Scope (owner decision 2026-11-22): Mashhad, all real-estate categories, owner-posted (personal) ads only. Each discovered listing shows which source it came from. Gone listings are deleted after 90 days.
 
@@ -15,7 +15,7 @@ Scope (owner decision 2026-11-22): Mashhad, all real-estate categories, owner-po
 | Key | Site | Mashhad entry URL | Type | Official API (found 2026-11-22) | Access plan | Owner-only filter | Status |
 |---|---|---|---|---|---|---|---|
 | `divar` | Divar (دیوار) | https://divar.ir/s/mashhad/real-estate | General classifieds | Kenar open platform covers managing your own ads and fetching an ad by token. No general search API found. | add-from-link now; request partner access; crawl only after the gate | To be checked | planned |
-| `sheypoor` | Sheypoor (شیپور) | https://www.sheypoor.com/s/mashhad/real-estate | General classifieds | Not found | crawl after the gate | To be checked | planned |
+| `sheypoor` | Sheypoor (شیپور) | https://www.sheypoor.com/s/mashhad/real-estate | General classifieds | Not found (no official API or partner access found 2026-11-25; an unofficial JSON API exists) | crawl after the gate | To be checked (hypothesis, unverified: shop ads = business sellers) | planned |
 | `ihome` | iHome (آی‌هوم) | https://ihome.ir | Real-estate portal | Not checked | crawl after the gate | To be checked | planned |
 | `kilid` | Kilid (کیلید) | https://kilid.com/buy/mashhad?size=25&skipCount=true&sort=searchDate_desc | Real-estate portal | Not found | crawl after the gate | To be checked (many ads may be from agencies) | planned |
 | `donabsh` | 2nabsh (دونبش) | https://www.2nabsh.com/املاک-مشهد/رهن-اجاره-آپارتمان | Real-estate portal | Not checked | crawl after the gate | To be checked | candidate |
@@ -53,6 +53,9 @@ For every source, record in the "Gate log" below:
 | Date | Source | Gate item | Decision / note |
 |---|---|---|---|
 | 2026-11-22 | all | Registry created | No source is enabled yet. |
+| 2026-11-25 | sheypoor | Official API / partner access | None found by search. The JSON API the site uses is not an official developer API. |
+| 2026-11-25 | sheypoor | Terms and robots rules read by the owner | PARTIAL. robots.txt read via `curl` from WSL on 2026-11-25 (HTTP 200). For `User-agent: *` it disallows `/trumpet`, `/session`, `/search`, `/pro` and any URL containing `?`, except URLs containing `page_num=`; no Sitemap line and no bot-specific groups. Terms of use NOT read yet. Owner to read the terms and record the decision. |
+| 2026-11-25 | sheypoor | Crawl decision | PENDING. Gate not passed; source stays `planned`. |
 
 ## Adding or removing a source
 
@@ -68,6 +71,8 @@ For every source, record in the "Gate log" below:
 - Third-party note that Divar has no general public API: https://parse.bot/marketplace/95b1c84a-73c9-4fd2-8312-196f87b9a591/divar-ir-api
 - Sheypoor (unofficial tool that uses the site's own JSON API): https://pypi.org/project/sheypoor-mcp/
 - Kilid (unofficial tool; states Kilid has no public API): https://pypi.org/project/kilid-mcp/
+- Sheypoor FAQ (seen as a search snippet only; no statement on automated access): https://www.sheypoor.com/faq
+- Sheypoor shop landing (not retrieved): https://www.sheypoor.com/create-shop-landing
 - Comparison articles used for candidates: https://www.irantoprank.com/the-best-real-estate-ad-site/ and https://www.markazeahan.com/top-10-real-estate-software-in-iran/
 
 ## Shared ingestion contract (F7 / S2.1)
