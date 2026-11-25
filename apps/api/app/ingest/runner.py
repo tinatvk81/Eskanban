@@ -1,10 +1,7 @@
 """Run one source ingestion (F7 S2.4).
 
-Gates, in order: the global kill switch (ESKANBAN_INGESTION_ENABLED), the source
-is known and ENABLED in app/domain/sources.py, a connector is registered in
-app/ingest/registry.py. All-or-nothing: every raw record is fetched and mapped
-before the first database write, so a bad record or a failing connector leaves
-the database untouched. The caller owns the transaction (commit or rollback).
+All raw records are fetched and mapped before the first database write.
+The caller owns the transaction (commit or rollback).
 """
 
 from __future__ import annotations
@@ -37,6 +34,26 @@ class ConnectorFailed(DomainError):
     code = "connector_failed"
 
 
+def validate_source(source_key: str) -> ConnectorFactory:
+    """Check all execution gates and return the registered connector factory."""
+    if not get_settings().ingestion_enabled:
+        raise IngestionDisabled(
+            "source ingestion is switched off (set ESKANBAN_INGESTION_ENABLED=true)"
+        )
+
+    info = source_registry.get(source_key)
+    if info is None:
+        raise InvalidInput(f"unknown source '{source_key}'")
+    if info.status != SourceStatus.ENABLED:
+        raise SourceNotEnabled(f"source '{source_key}' is {info.status.value}, not enabled")
+
+    factory = CONNECTORS.get(source_key)
+    if factory is None:
+        raise ConnectorMissing(f"no connector is registered for source '{source_key}'")
+
+    return factory
+
+
 def _fetch_and_map(source_key: str, factory: ConnectorFactory) -> list[NormalizedListing]:
     try:
         connector = factory()
@@ -60,21 +77,17 @@ def _fetch_and_map(source_key: str, factory: ConnectorFactory) -> list[Normalize
     return items
 
 
-def run_source(session: Session, source_key: str) -> IngestResult:
-    """Ingest one source into source_listings. Does not commit."""
-    if not get_settings().ingestion_enabled:
-        raise IngestionDisabled(
-            "source ingestion is switched off (set ESKANBAN_INGESTION_ENABLED=true)"
-        )
+def run_source(
+    session: Session,
+    source_key: str,
+    *,
+    connector_factory: ConnectorFactory | None = None,
+) -> IngestResult:
+    """Ingest one source. Does not commit.
 
-    info = source_registry.get(source_key)
-    if info is None:
-        raise InvalidInput(f"unknown source '{source_key}'")
-    if info.status != SourceStatus.ENABLED:
-        raise SourceNotEnabled(f"source '{source_key}' is {info.status.value}, not enabled")
-
-    factory = CONNECTORS.get(source_key)
-    if factory is None:
-        raise ConnectorMissing(f"no connector is registered for source '{source_key}'")
-
+    The CLI may pass a factory returned by validate_source() after recording
+    the run in its own transaction. Other callers can omit it and get the
+    normal gate checks.
+    """
+    factory = connector_factory or validate_source(source_key)
     return ingest_listings(session, _fetch_and_map(source_key, factory))

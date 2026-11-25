@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 
 from app import cli
 from app.core.config import get_settings
-from app.db.models import SourceListing
+from app.db.models import SourceIngestionRun, SourceListing
 from app.db.session import system_session
 from app.domain import sources as source_registry
 from app.domain.sources import SourceStatus
@@ -72,6 +72,13 @@ def _prepare(
 def _count(db) -> int:
     with system_session(engine=db) as session:
         return session.scalar(select(func.count()).select_from(SourceListing))
+
+
+def _runs(db) -> list[SourceIngestionRun]:
+    with system_session(engine=db) as session:
+        return list(
+            session.scalars(select(SourceIngestionRun).order_by(SourceIngestionRun.started_at))
+        )
 
 
 def test_kill_switch_off_blocks_everything(monkeypatch, db, ingestion_clean, capsys):
@@ -139,3 +146,80 @@ def test_connector_with_wrong_source_key_is_refused(monkeypatch, db, ingestion_c
     assert cli.main(ARGS) == 1
     assert "connector_failed" in capsys.readouterr().err
     assert _count(db) == 0
+
+
+def test_success_records_run_and_counts(monkeypatch, db, ingestion_clean):
+    _prepare(monkeypatch, db, connector=FakeConnector([_raw()]))
+
+    assert cli.main(ARGS) == 0
+
+    runs = _runs(db)
+    assert len(runs) == 1
+
+    run = runs[0]
+    assert run.source == "divar"
+    assert run.status == "succeeded"
+    assert run.finished_at is not None
+    assert run.records_seen == 1
+    assert run.listings_created == 1
+    assert run.listings_updated == 0
+    assert run.listings_marked_gone == 0
+    assert run.error_message is None
+
+
+def test_failed_connector_keeps_failed_run_and_error(monkeypatch, db, ingestion_clean):
+    _prepare(
+        monkeypatch,
+        db,
+        connector=FakeConnector([], error=ConnectionError("boom")),
+    )
+
+    assert cli.main(ARGS) == 1
+
+    runs = _runs(db)
+    assert len(runs) == 1
+
+    run = runs[0]
+    assert run.status == "failed"
+    assert run.finished_at is not None
+    assert "ConnectionError" in run.error_message
+    assert "boom" in run.error_message
+    assert run.records_seen == 0
+    assert _count(db) == 0
+
+
+def test_invalid_record_rolls_back_listings_but_keeps_failed_run(monkeypatch, db, ingestion_clean):
+    _prepare(
+        monkeypatch,
+        db,
+        connector=FakeConnector([_raw(), {"external_id": "no-url-here"}]),
+    )
+
+    assert cli.main(ARGS) == 1
+
+    runs = _runs(db)
+    assert len(runs) == 1
+    assert runs[0].status == "failed"
+    assert "record 2" in runs[0].error_message
+    assert runs[0].finished_at is not None
+    assert _count(db) == 0
+
+
+def test_gate_rejections_do_not_create_runs(monkeypatch, db, ingestion_clean):
+    _prepare(monkeypatch, db, switch=False, connector=FakeConnector([_raw()]))
+
+    assert cli.main(ARGS) == 1
+    assert _runs(db) == []
+
+
+def test_second_success_creates_a_separate_run(monkeypatch, db, ingestion_clean):
+    _prepare(monkeypatch, db, connector=FakeConnector([_raw()]))
+
+    assert cli.main(ARGS) == 0
+    assert cli.main(ARGS) == 0
+
+    runs = _runs(db)
+    assert len(runs) == 2
+    assert all(run.status == "succeeded" for run in runs)
+    assert sorted(run.listings_created for run in runs) == [0, 1]
+    assert sorted(run.listings_updated for run in runs) == [0, 1]
