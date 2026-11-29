@@ -1,3 +1,4 @@
+// Trigger a fresh Cloudflare production build.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"main": ".open-next/worker.js",
