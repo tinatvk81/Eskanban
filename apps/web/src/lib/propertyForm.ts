@@ -24,7 +24,7 @@ export type FormValues = {
   total_units: string;
   build_year: string;
   direction: string;
-  is_corner: boolean;
+  is_corner: "" | "yes" | "no";
   amenities: string[];
   custom_amenities: string; // one per line, or separated by "," / "،"
   document_type: string;
@@ -72,12 +72,12 @@ export const EMPTY_FORM: FormValues = {
   total_units: "",
   build_year: "",
   direction: "",
-  is_corner: false,
+  is_corner: "",
   amenities: [],
   custom_amenities: "",
   document_type: "",
   document_note: "",
-  ownership_dang: "6",
+  ownership_dang: "",
   is_divided: "",
   deed_scope: "",
   ownership_kind: "",
@@ -199,7 +199,7 @@ export function buildCreatePayload(values: FormValues): CreatePayloadResult {
   put("total_units", parseInteger(values.total_units, 0, 2000));
   put("build_year", parseInteger(values.build_year, 1200, 1600));
   putText("direction", values.direction);
-  body.is_corner = values.is_corner;
+  body.is_corner = values.is_corner === "yes" ? true : values.is_corner === "no" ? false : null;
   body.amenities = [...values.amenities];
   body.custom_amenities = values.custom_amenities
     .split(/[\n\r,\u060C]+/)
@@ -208,7 +208,9 @@ export function buildCreatePayload(values: FormValues): CreatePayloadResult {
 
   putText("document_type", values.document_type);
   putText("document_note", values.document_note);
-  put("ownership_dang", parseInteger(values.ownership_dang, 1, 6));
+  const ownershipDang = parseInteger(values.ownership_dang, 1, 6);
+  if (!ownershipDang.ok) errors.ownership_dang = ownershipDang.error;
+  else body.ownership_dang = ownershipDang.value;
   if (values.is_divided === "yes") body.is_divided = true;
   else if (values.is_divided === "no") body.is_divided = false;
   putText("deed_scope", values.deed_scope);
@@ -266,12 +268,12 @@ export function propertyToFormValues(p: PropertyDetail): FormValues {
     total_units: plain(p.total_units),
     build_year: plain(p.build_year),
     direction: text(p.direction),
-    is_corner: p.is_corner,
+    is_corner: p.is_corner === true ? "yes" : p.is_corner === false ? "no" : "",
     amenities: [...p.amenities],
     custom_amenities: p.custom_amenities.join("\n"),
     document_type: text(p.document_type),
     document_note: text(p.document_note),
-    ownership_dang: String(p.ownership_dang),
+    ownership_dang: p.ownership_dang === null ? "" : String(p.ownership_dang),
     is_divided: p.is_divided === true ? "yes" : p.is_divided === false ? "no" : "",
     deed_scope: text(p.deed_scope),
     ownership_kind: text(p.ownership_kind),
@@ -311,6 +313,5 @@ export function buildUpdatePayload(
     convertible_options: convertibleOptions.map((option) => ({ ...option })),
     version,
   };
-  if (body.ownership_dang === undefined) body.ownership_dang = 6; // the backend default
   return { ok: true, body };
 }

@@ -1,0 +1,123 @@
+/* F5 user management. Reuses the files-* vocabulary; only layout-specific rules live here. */
+
+.users-page .page-intro {
+  margin: 0 0 var(--space-4, 16px);
+  color: var(--fg-muted, #555);
+}
+
+.users-seats {
+  border: 1px solid var(--border, #ddd);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  background: var(--surface, #fafafa);
+}
+
+.users-seats p {
+  margin: 4px 0;
+}
+
+.users-seats__full {
+  color: var(--danger, #b3261e);
+  font-weight: 600;
+}
+
+.users-seats__free {
+  color: var(--ok, #1b7f3b);
+}
+
+.users-section {
+  margin-bottom: 32px;
+}
+
+.users-section h2 {
+  margin: 0 0 8px;
+}
+
+.users-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.users-table th,
+.users-table td {
+  border-bottom: 1px solid var(--border, #ddd);
+  padding: 10px 12px;
+  text-align: start;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.users-table th {
+  font-weight: 600;
+}
+
+.users-badge {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8em;
+}
+
+.users-badge--off {
+  background: var(--danger-soft, #f6d5d2);
+  color: var(--danger, #b3261e);
+}
+
+.users-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.users-actions .files-btn--danger {
+  color: var(--danger, #b3261e);
+  border-color: var(--danger, #b3261e);
+}
+
+.temp-password {
+  border: 1px solid var(--accent, #0866cc);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: var(--accent-soft, #e8f1fb);
+}
+
+.temp-password strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.temp-password__value {
+  display: inline-block;
+  font-size: 1.15rem;
+  letter-spacing: 1px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  border: 1px dashed var(--border, #99c);
+  direction: ltr;
+  user-select: all;
+}
+
+.temp-password p {
+  margin: 8px 0;
+}
+
+.temp-password__actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .users-table th,
+  .users-table td {
+    padding: 8px;
+  }
+}

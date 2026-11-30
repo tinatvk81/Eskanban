@@ -3,7 +3,7 @@
 Multi-tenant SaaS for real estate agencies: property files, client matching,
 deal pipeline, commission accounting, new-listing intake and mini agency websites.
 
-> Status: **Phase 2 – Files MVP (Backend and Frontend in progress)**. See [docs/roadmap.md](docs/roadmap.md).
+> Status: **Phase 2 – Files MVP (in progress) with F7 listing-ingestion groundwork (no source is enabled yet)**. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Repository layout
 
@@ -14,8 +14,12 @@ deal pipeline, commission accounting, new-listing intake and mini agency website
 | `apps/scraper` | Python scraper / ingestion workers |
 | `apps/agents` | Reserved for future AI / agent services |
 | `packages/shared` | Shared contracts (API schemas, design tokens) |
-| `infra` | Deployment notes and config (Runflare) |
+| `infra` | Provider-neutral Docker Compose deployment |
 | `docs` | Roadmap, context, design system and sources |
+
+## Deployment
+
+The Docker Compose setup and local verification steps are documented in [infra/README.md](infra/README.md) and [docs/docker-local-test.md](docs/docker-local-test.md). CI/CD deployment automation is intentionally a separate follow-up package.
 
 ## Getting started
 

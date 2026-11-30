@@ -38,7 +38,7 @@ type Props = {
 type Key = keyof FormValues;
 type StrKey = { [K in Key]: FormValues[K] extends string ? K : never }[Key];
 type ListKey = "property_types" | "amenities";
-type FlagKey = "is_corner" | "is_urgent";
+type FlagKey = "is_urgent";
 type InputOptions = { numeric?: boolean; ltr?: boolean; max?: number; type?: "text" | "date" };
 
 const SALE_LIKE = ["sale", "presale"];
@@ -379,7 +379,15 @@ export function PropertyForm({ locale, t, vocab, isManager, advisors, edit }: Pr
         {input("total_units", d.totalUnits, { numeric: true, ltr: true })}
         {input("build_year", d.buildYear, { numeric: true, ltr: true })}
         {select("direction", d.direction, vocabOptions("directions"), f.choose)}
-        {flag("is_corner", d.corner)}
+        {select(
+          "is_corner",
+          d.corner,
+          [
+            ["yes", t.fileDetail.yes],
+            ["no", t.fileDetail.no],
+          ],
+          f.unknown,
+        )}
       </Section>
 
       <Section title={s.features} open={sectionHasError(FEATURES)}>

@@ -117,7 +117,7 @@ Each feature must be completed as a Backend + Frontend + tests + documentation s
 2. **F2 — Create property form.** Build the Frontend form against the existing create API, including validation, geography/reference data, Manager assignment rules and successful navigation/feedback. Add Backend/Frontend tests as needed.
 3. **F3 — Edit property form.** Connect the existing update API, include the required `version`, and handle stale-version conflicts without silently overwriting another user's changes.
 4. **F4 — Dashboard statistics.** Connect the existing statistics endpoint to the Dashboard and verify tenant scoping, role behavior, loading and error states.
-5. **F7 — Listing ingestion (Divar, Mashhad).** Inserted ahead of F5 by owner decision on 2026-11-22; see the F7 section. Rules, slices and status matrix are in the F7 section; sources are listed in `docs/listing-sources.md`.
+5. **F7 — Listing ingestion (Sheypoor first, Divar second; Mashhad).** Inserted ahead of F5 by owner decision on 2026-11-22; connector order confirmed 2026-11-26. See the F7 section and `docs/listing-sources.md`.
 6. **F5 — User management.** Build the Manager-facing UI for the existing user-management APIs and verify seat limits, active-user selection, deactivation and password-reset behavior.
 7. **F6 — Photos and attachments.** First define authorization, storage, upload/download constraints and lifecycle; then implement Backend and Frontend together. Do not assume a storage design before review.
 
@@ -353,14 +353,17 @@ Status: design approved by the owner 2026-11-22; implementation proceeds slice b
 
 **Owner decisions (2026-11-22):**
 - Scope: Mashhad, all categories, owner-posted (personal) ads only.
-- Use a source's official API when one exists (the owner will say when a source has one); otherwise crawl it, only after that source's access gate is recorded in `docs/listing-sources.md`. This supersedes the earlier Phase 5 note about no automated scraping.
+- Use a source's official API when one exists (the owner will say when a source has one); otherwise crawl public pages according to the owner-approved source access decision and the site's robots rules. This supersedes the earlier Phase 5 note about no automated scraping.
+- Connector priority (owner decision 2026-11-26): Sheypoor first, Divar second, then iHome and Kilid. Sheypoor's commercial crawl is owner-approved; do not request robots-disallowed paths, bypass blocks, spoof fingerprints, rotate proxies or bypass CAPTCHA. Live tests use public ad pages and polite rate limits.
 - Every discovered listing shows which source it came from (badge and link to the original ad). After conversion to a Property file, the source label is not required in the UI; `properties.source` and `properties.source_url` are stored for traceability.
 - Gone listings are deleted after 90 days.
 - The ingestion worker is a CLI inside `apps/api` (`app/ingest`, `python -m app.cli ingest --source <key>`), one process per source, so one failing source cannot affect the API or other sources.
 - Owner decision (2026-11-22, revised): if a source's ad page shows the owner's name, phone number or address, capture and store them so conversion to a Property file pre-fills those fields; whatever the source page doesn't show, the advisor fills in by hand. (Supersedes the earlier "never store owner phone numbers or names" line.) No evasion of blocking (no fingerprint spoofing, proxy rotation or captcha bypass); a source that blocks us is disabled.
 
-**Design (approved for slice S1):**
-- Global table `source_listings` (not tenant-owned): `source`, `external_id` (unique together), `url`, `title`, `owner_name`, `owner_phone`, `address`, `city_id`, `district`, `deal_type`, `property_types`, `price_total`, `deposit`, `monthly_rent`, `posted_at`, `first_seen_at`, `last_seen_at`, `is_gone`. `owner_name`, `owner_phone` and `address` are nullable — filled only when the source page actually shows them, never invented.
+**Design (S1 plus expanded extraction contract):**
+- Global table `source_listings` (not tenant-owned) stores source identity, public contact data, raw and normalized location, all source-derived physical/legal/occupancy/price/deal fields that map to the existing Property model, and listing lifecycle timestamps. Unknown values remain NULL; no Property workflow fields are copied from a source.
+- `source_listing_field_evidence` is append-only and stores compact field-level observations with source section, extraction method, confidence and a conflict marker. It must not store page HTML, snapshots, images or full ad descriptions.
+- The normalized contract distinguishes a field absent from a page response (preserve prior stored value) from a field explicitly observed empty (clear it). Zero is not a real advertised price; `price_status` records numeric/negotiable/undisclosed/unknown.
 - Tenant table `listing_inbox` (`TenantMixin`): per-agency state `new`, `dismissed`, `converted`, plus `converted_property_id`; unique on `(agency_id, source_listing_id)`.
 - `properties` gets `source` and `source_url`; creating a file from a listing writes a `property_history` entry.
 - `source` is a short key validated against the code registry (not an enumerated CHECK), so adding a source needs no migration. This is the one deliberate exception to the controlled-list rule in `.claude/rules/files.md`. A `CHECK` on `source` still enforces its shape (`^[a-z0-9_]{2,30}$`), and a retired source's key is never reused or deleted from the registry, only marked `retired`, so old listings keep a valid `source` value.
@@ -370,14 +373,14 @@ Status: design approved by the owner 2026-11-22; implementation proceeds slice b
 | Slice | Scope | Backend | Frontend | Tests | Docs |
 |---|---|---|---|---|---|
 | S1 | Registry, `source_listings` + `listing_inbox`, add-from-link, listing list with source badge, convert to file, dismiss, `properties.source` | [x] | [x] | [x] | [x] |
-| S2 | Connector interface, mapper with offline fixtures, `ingest` CLI with kill switch, 90-day cleanup, last-run status on the listings page | [ ] | [ ] | [ ] | [ ] |
-| S3.divar | Divar connector (official API if granted; otherwise per the access gate) | [ ] | [ ] | [ ] | [ ] |
-| S3.sheypoor | Sheypoor connector | [ ] | [ ] | [ ] | [ ] |
+| S2 | Shared connector contract, complete Property field mapping, field evidence, mapper, `ingest` CLI, run history, 90-day cleanup and last-run UI | [x] | [ ] | [x] | [x] |
+| S3.sheypoor | Sheypoor connector (first; owner-approved public-page commercial crawl) | [ ] | [ ] | [ ] | [ ] |
+| S3.divar | Divar connector (second; official API if granted, otherwise approved public-page crawl) | [ ] | [ ] | [ ] | [ ] |
 | S3.ihome | iHome connector | [ ] | [ ] | [ ] | [ ] |
 | S3.kilid | Kilid connector | [ ] | [ ] | [ ] | [ ] |
 | S4 | Source and owner-only filters, cross-source duplicate hints | [ ] | [ ] | [ ] | [ ] |
 
-**S2 progress (updated 2026-11-25):** S2.1 (contract + mapper), S2.2 (ingestion service), S2.3 (full-cycle tests) and S2.4 (CLI + kill switch) are complete. S2.5 (run history + 90-day Gone cleanup) is in progress; S2.6 (Frontend last-run status) is pending. The S2 boxes above stay open until all S2 work is verified. Details: the F7 / S2.x implementation logs below.
+**S2 progress (updated 2026-11-26):** S2.1 (contract + mapper), S2.2 (ingestion service), S2.3 (full-cycle tests) and S2.4 (CLI + kill switch) are complete. S2.5 now includes run history, explicit out-of-scope Gone transitions, and the 90-day purge command; focused PostgreSQL verification is pending in the owner's WSL environment. S2.6 (Frontend last-run status panel on the Listings page, Manager only) is implemented and covered by tests (see "F7 / S2.5–S2.6 verification — 2026-11-26" below). The S2 Frontend box stays open only until the manual browser check of `/fa/listings` and `/en/listings` is recorded (same rule as F4).
 
 Further sources from `docs/listing-sources.md` get their own S3 row when the owner decides.
 
@@ -472,7 +475,7 @@ Update this section at the end of each work session.
 3. [Done 2026-11-22: 28 files, 293 tests; typecheck and build pass] Run the complete Frontend test suite and inspect the final diff.
 4. Perform manual browser verification in Persian and English, including API failure and zero-value states.
 5. Record actual results and close F4 criteria only after verification. Keep Backend tenant and role visibility as the authorization boundary; do not add Frontend filtering.
-6. Next phase after F4 closes: F7 — Listing ingestion (moved ahead of F5 on 2026-11-22). Start with F7.1 design for approval; work in vertical slices (Backend + Frontend + tests + docs per slice, see the F7 status matrix); no live ingestion from a source until its access gate is recorded in `docs/listing-sources.md`. F5 (user management) follows.
+6. Next phase after F4 closes: F7 — Listing ingestion (moved ahead of F5 on 2026-11-22). The shared extraction contract is approved and under implementation; connector priority is Sheypoor first, Divar second. Work in vertical slices (Backend + Frontend + tests + docs per slice); only use public pages and comply with each source's recorded access decision and robots rules. F5 (user management) follows.
 
 **Last updated:** 2026-11-22
 
@@ -573,19 +576,110 @@ test and documentation criteria are verified.
 - Successful runs are finalized as `succeeded`, with records seen, created and updated counters.
 - Failed runs are finalized as `failed`, with a bounded error message. Listing changes are rolled back independently, preserving the run record.
 - Gate rejections do not create run records because no ingestion execution has started.
-- `listings_marked_gone` remains zero. Gone detection is not implemented until connector snapshot completeness can be established.
+- `listings_marked_gone` was initially zero because absence from a partial category page is not sufficient evidence of Gone. S2.5 now marks only positively identified out-of-scope transitions; the Sheypoor short-term category parser emits an explicit observation.
 
 **Verification:** pending.
 
-**Not included:** 90-day Gone cleanup and Frontend last-run status. S2.5 remains open until cleanup is implemented and verified; S2.6 remains open until the Frontend status is implemented and verified.
+**Not included at that point:** 90-day Gone cleanup and Frontend last-run status. The S2.5 follow-up implementation is recorded below; S2.6 remains open until Frontend status is implemented and verified.
 
-## F7 / S3.sheypoor — preparation log — 2026-11-25
+## F7 / S3.sheypoor — preparation log — 2026-11-26
 
-**Status: NOT STARTED. The access gate is pending. No connector code and no live request exist.**
+**Status: first connector by owner priority. Commercial crawling of public ad pages is owner-approved; implementation and operational validation remain pending.**
 
 - Official API or partner access: none found by search (2026-11-25). Two unofficial MIT-licensed projects use the site's own JSON API (`www.sheypoor.com/api/v10.0.0`); one of them uses a Chrome-impersonating client, which our rules forbid.
-- robots.txt was read via `curl` from WSL on 2026-11-25 (HTTP 200; see docs/listing-sources.md for the rules). The terms of use have not been read by us yet.
+- Owner reports reviewing the site's terms and finding no restriction preventing the intended commercial use of public listing pages. This is recorded as owner confirmation, not an independent legal opinion.
+- robots.txt was read via `curl` from WSL on 2026-11-25 (HTTP 200; see `docs/listing-sources.md`). Disallowed paths and query patterns must be respected. No evasion, proxy rotation, fingerprint spoofing or CAPTCHA bypass.
 - `/faq` was seen only as a search snippet (ad posting, editing, payments, shops, secure purchase). It showed no statement about automated access. `/create-shop-landing` could not be retrieved.
 - Owner-only detection is unverified. Hypothesis to test on real samples: ads from a Sheypoor shop are business sellers. Seller phone is reportedly hidden behind a tap in the app (third-party source), so do not rely on `owner_phone`.
 - Design notes from the S2 contract: a connector yields raw mappings with the keys of `NormalizedListing`; it has no database access, so `city_id` stays `None` unless resolved elsewhere. `run_source` fetches everything before writing, so rate limiting and the stop on `403`/`429` must live inside the connector.
-- Blockers: verify and commit S2.5 (run history; 90-day cleanup still open), the owner's gate decision, and reading the terms of use (robots.txt was read on 2026-11-25).
+- Remaining work: add captured public-page fixtures, implement the Sheypoor page-discovery and detail parser, add offline and live integration tests, then verify the connector operationally. Sheypoor remains `planned` in the source registry until its connector passes acceptance tests.
+
+
+## F7 / shared extraction contract — implementation progress — 2026-11-26
+
+**Implemented in the review workspace; not yet applied to the owner's WSL checkout.**
+
+- Expanded `NormalizedListing` to 46 persisted source-derived fields aligned with `Property`, including raw/normalized location, physical attributes, legal and occupancy fields, prices, and deal-specific terms. Added `seller_type` (`private_person`, `agency`, `unknown`) for evidence-based owner-only filtering.
+- Added migration `0007` for the expanded `source_listings` columns and append-only `source_listing_field_evidence`; evidence stores only field values, source section, extraction method, confidence and conflict marker. No HTML, full description or images are stored.
+- Added migration `0008` to make `Property.is_corner` and `Property.ownership_dang` nullable, so an unknown value is not silently represented as `false` or `6`. Existing rows are preserved during upgrade; downgrade maps NULL to legacy defaults.
+- Mapper now validates existing controlled vocabularies, rejects unsupported values such as `residential`, handles Persian/Arabic numbers, and does not treat zero as a real price. `observed_fields` preserves previous values when a field is absent from a later fetch and clears values only when the field is explicitly observed empty.
+- Listing conversion now pre-fills all source-derived Property fields and uses `exclude_unset=True` so Pydantic defaults do not overwrite extracted values. Listing API schema exposes the expanded extraction fields.
+- Sheypoor is first in the source registry; Divar is second. Both remain `planned` until their connectors pass tests and operational acceptance.
+
+**Verification performed in the review workspace:** `tests/test_ingestion_mapper.py`, `tests/test_property_schema.py` and `tests/test_listings_service.py`: 61 passed; Python `compileall` passed; Alembic revision graph has one head (`0008`); all persisted `NormalizedListing` fields have matching `source_listings` columns. PostgreSQL-backed service/migration tests and Frontend typecheck were not run in this workspace because the uploaded archive environment does not include `psycopg` or `node_modules`.
+
+
+## F7 / S3.sheypoor — offline parser first slice — 2026-11-26
+
+**Status: parser implemented in the review workspace; discovery/fetch runner and live connector are not implemented. Source remains `planned`.**
+
+- Added `apps/api/app/ingest/sheypoor.py`, a network- and database-free parser using Python's standard library. It parses JSON-LD, breadcrumbs, public seller-card labels and `/v/<slug>-<id>.html` links.
+- Category parser deduplicates public listing links and validates Sheypoor host/path before returning IDs and URLs. The submitted category HTML produced 27 unique listing links.
+- Detail parser maps only fields supported by the current normalized ingestion contract. It ignores image URLs and does not return full descriptions or masked phone numbers.
+- Short-term category evidence (`اجاره کوتاه مدت ویلا، سوئیت`) causes the parser to reject the record (`None`). Unknown/unsupported deal categories are also rejected rather than guessed.
+- Seller classification is conservative: a generic account label such as `کاربر شیپور` remains `unknown`; explicit business identity in the ad description can produce `agency`. No sample currently provides sufficient evidence for `private_person`.
+- Area semantics are conservative: apartment `floorSize` maps to built area; garden/land context maps to land area; an ambiguous villa area is not guessed as built area. The garden sample's 1,000 m² area is retained as land area, while its 80 m² prose claim is not promoted to a structured built-area field. Building age is not converted into a guessed construction year.
+- Added `tests/test_sheypoor_parser.py` with small synthetic HTML fixtures for category link extraction, structured field mapping, ambiguous land/building area, short-term rejection and agency evidence. The raw submitted pages are not stored as project fixtures.
+
+**Verification in this review workspace:** `py_compile` passed. Focused parser + mapper tests: 38 passed using a temporary `phonenumbers` import stub because this isolated archive environment lacks that declared dependency and cannot reach PyPI. The stub was outside the project and does not modify project code. The parser was also run directly against the four supplied HTML pages: 27 category links found; personal listing parsed as `sale` / `apartment` / seller `unknown`; agency-indicator sample parsed as `sale` / `villa` / seller `agency`; short-term sample rejected. This is fixture validation only, not a live connector or full API test.
+
+**Next:** refine field extraction against more sanitized cases, add connector fetch/discovery with explicit robots allowlist and conservative request pacing, stop immediately on `403`/`429`, add connector lifecycle tests, then run a tightly limited live validation. Do not enable Sheypoor yet.
+
+
+### Sheypoor S3 progress (2026-11-26)
+
+- [x] Offline parser from owner-supplied HTML samples.
+- [x] Public category/detail transport with robots.txt gate, strict host/path checks, bounded page count, conservative delay, and stop-on-403/429 behavior.
+- [x] Connector registered while source remains `planned` and therefore not executable.
+- [x] Explicit `observed_fields` propagation to preserve absent fields during refresh.
+- [x] Fake-transport tests; no live connector run performed.
+- [ ] Run focused API tests in the user's environment.
+- [ ] Review live request policy and run a separately approved, limited live validation.
+- [ ] Complete operational acceptance before changing source status to `enabled`.
+
+### Sheypoor offline ingestion integration (2026-11-26)
+
+- Added an end-to-end offline test for `SheypoorConnector -> run_source -> mapper -> ingest_listings -> SourceListing`.
+- The test uses fake HTTP responses and a minimal synthetic page; it performs no live network access.
+- Assertions cover source identity, sale classification, apartment type, built area, numeric price, conservative `seller_type=unknown`, field evidence persistence, and the invariant that ingestion does not create `listing_inbox` rows.
+- Sheypoor remains `planned`; the test factory injection is only a test seam and does not bypass production CLI source-status or global kill-switch checks.
+
+## F7 / S2.5 follow-up — Gone lifecycle and retention — 2026-11-26
+
+**Implemented in the review workspace; WSL verification pending.**
+
+- Added the source-independent `OutOfScopeListing` observation to the connector contract. A connector can emit this only when a detail page positively identifies a known out-of-scope state; unknown/unparseable pages remain non-events.
+- Sheypoor now emits an explicit out-of-scope observation for short-term rental/accommodation categories rather than dropping the listing identity. Existing `source_listings` rows matching `source + external_id` are marked Gone with `gone_at`; new unknown out-of-scope identities do not create rows.
+- A valid in-scope observation in the same run takes precedence over a duplicate out-of-scope signal. Repeated out-of-scope observations do not reset `gone_at`. A later valid upsert restores the listing.
+- `SourceIngestionRun.listings_marked_gone` now records the actual count.
+- Added `count_expired_gone_listings()`, `purge_expired_gone_listings()` and `python -m app.cli purge-gone [--retention-days 90]`. The CLI defaults to a dry run; actual deletion requires `--execute`. The default retention is 90 days; only rows with `is_gone=true` and a non-NULL `gone_at` at/before the cutoff are deleted. Existing FK cascades remove `ListingInbox` and `SourceListingFieldEvidence`; converted `Property` records remain.
+- No migration was required. No scheduler was activated; the CLI is ready for a separately configured daily scheduler.
+- Crucial limitation: absence from the current partial/capped category page does not mark a listing Gone. Only explicit out-of-scope detail-page evidence does so.
+- Added parser, connector, runner-cycle, lifecycle and CLI tests. PostgreSQL test execution and exact counts are pending in the owner's WSL environment.
+
+**Next:** run the focused PostgreSQL test command in `docs/testing.md`; then address S2.6 (Frontend last-run status) and continue Sheypoor operational acceptance separately. Sheypoor remains `planned`.
+
+## F7 / S2.5–S2.6 verification — 2026-11-26
+
+**Environment.** Independent re-run in a Linux review sandbox (Python 3.12, PostgreSQL 16, Node 22, isolated database `eskanban_test_run_20261119`). This is not the owner's WSL environment (Python 3.14, PostgreSQL 18); the WSL re-run is still recommended for version parity.
+
+**S2.6 — Frontend last-run status (implemented earlier in the working tree; verified here).**
+- `GET /api/v1/ingestion/status` (Manager only, `require_manager`) returns every registered source with its latest `SourceIngestionRun`: status, start/finish time and the counters `records_seen`, `listings_created`, `listings_updated`, `listings_marked_gone`.
+- `apps/web/src/app/[locale]/listings/page.tsx` requests it only for a Manager and renders `IngestionStatusPanel`; an Advisor never triggers the request. A 401 redirects to login; any other failure shows a translated "unavailable" message and the rest of the Listings page keeps working. The Backend remains the authorization boundary.
+- Tests: `IngestionStatusPanel.test.tsx` (3), `listings/page.test.tsx` (7), `test_ingestion_status_api.py` (4).
+
+**Defects found and fixed during this verification.**
+1. Two tests still assumed that a file without an explicit dang counts as six-dang. Migration 0008 and `PropertyCreate.ownership_dang = None` made unknown dang `NULL`, and `NULL` correctly never matches `min_dang` / `max_dang`. The product code was right; the tests were stale. `tests/test_property_service.py::test_filters` now expects `{"min_dang": 6}` to match nothing unless a file has an explicit 6, and `tests/test_properties_api.py::test_document_dimensions_round_trip_and_filter_over_http` creates an explicit six-dang file and asserts that the unknown file is not returned.
+2. `ruff check .` (the CI command) reported 34 errors in uncommitted files (E501 line length, I001 import order, F401 unused import). Fixed; those 10 files were also formatted with `ruff format`.
+
+**Results (2026-11-26, sandbox).**
+- Backend `pytest -q`: before the test fix 403 passed, 2 failed, 1 xfailed; after it **406 passed, 1 xfailed, 0 failed** (the xfail is the intentional strict one in `test_tenancy_statement_shapes.py`). This includes the full migration chain up to 0008 and the downgrade to base at fixture teardown.
+- Backend `ruff check .`: all checks passed.
+- Frontend `vitest run`: **34 files, 340 tests passed**, no errors. `tsc --noEmit` passed. `next build` passed; `/[locale]/listings` is a dynamic route.
+- In the owner's WSL run of the same day, 32 files / 320 tests passed, and two files (`dashboard/page.test.tsx`, `files/new/page.test.tsx`, 20 tests together) did not run because Vitest reported `Timeout waiting for worker to respond` while spawning 32 workers on `/mnt/c` (about 20 s of startup each). 320 + 20 = 340 matches the sandbox total. It is an environment startup timeout, not a test failure, but those two files must be run on their own in WSL to count (see `docs/testing.md`).
+
+**Still open (not verified, do not mark done).**
+- Manual browser check of the ingestion panel (fa and en, Manager vs Advisor, 503 from the API, never-run source). Until recorded, the S2 Frontend box stays open.
+- Re-run of the backend suite on the owner's PostgreSQL 18; the CI PostgreSQL 16 parity item is unchanged.
+- Sheypoor live acceptance (S3.sheypoor): the connector is registered in code, but `sheypoor` is still `planned`, so `python -m app.cli ingest --source sheypoor` refuses to run. No live request has been made, and no scheduler is enabled for `purge-gone`.
+- S3.divar, S3.ihome, S3.kilid and S4 are not started.

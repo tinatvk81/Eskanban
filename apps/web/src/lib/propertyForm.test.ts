@@ -90,9 +90,9 @@ describe("buildCreatePayload", () => {
         property_types: [],
         amenities: [],
         custom_amenities: [],
-        is_corner: false,
+        is_corner: null,
         is_urgent: false,
-        ownership_dang: 6,
+        ownership_dang: null,
       },
     });
   });
@@ -127,7 +127,7 @@ describe("buildCreatePayload", () => {
     total_units: "10",
     build_year: "۱۳۹۵",
     direction: "north",
-    is_corner: true,
+    is_corner: "yes",
     amenities: ["elevator"],
     custom_amenities: "x، y\nz, w",
     document_type: "official",

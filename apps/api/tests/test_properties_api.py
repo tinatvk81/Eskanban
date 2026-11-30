@@ -424,12 +424,14 @@ def test_document_dimensions_round_trip_and_filter_over_http(client, team, city_
         client, team["adv1"], m, deed_scope="land_only", ownership_kind="waqf", ownership_dang=3
     )
     c = create(client, team["adv1"], m)  # everything unknown
+    d = create(client, team["adv1"], m, ownership_dang=6)  # explicit full ownership
     assert (a["deed_scope"], a["ownership_kind"], a["is_divided"]) == (
         "land_and_building",
         "freehold",
         True,
     )
     assert (c["deed_scope"], c["ownership_kind"], c["is_divided"]) == (None, None, None)
+    assert c["ownership_dang"] is None and d["ownership_dang"] == 6
 
     def ids(**params):
         res = client.get(BASE, headers=auth(team["adv1"]), params=params)
@@ -441,7 +443,8 @@ def test_document_dimensions_round_trip_and_filter_over_http(client, team, city_
     assert ids(ownership_kind="waqf") == {b["id"]}
     assert ids(is_divided="true") == {a["id"]}
     assert ids(max_dang=5) == {b["id"]}
-    assert ids(min_dang=6) == {a["id"], c["id"]}
+    # Unknown (NULL) dang never matches: only the explicit 6 does.
+    assert ids(min_dang=6) == {d["id"]}
     assert ids(document_type="official") == {a["id"]}
 
     # Invalid values are 422 for bodies and for query bounds.

@@ -1,0 +1,288 @@
+// @vitest-environment jsdom
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import ListingsPage from "./page";
+
+const mocks = vi.hoisted(() => ({
+  getCurrentUser: vi.fn(),
+  getSessionToken: vi.fn(),
+  apiFetch: vi.fn(),
+  redirect: vi.fn((path: string): never => {
+    throw new Error(`REDIRECT:${path}`);
+  }),
+  notFound: vi.fn((): never => {
+    throw new Error("NOT_FOUND");
+  }),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: mocks.redirect,
+  notFound: mocks.notFound,
+}));
+
+vi.mock("@/lib/session", () => ({
+  getCurrentUser: mocks.getCurrentUser,
+  getSessionToken: mocks.getSessionToken,
+}));
+
+vi.mock("@/lib/api", () => ({
+  apiFetch: mocks.apiFetch,
+}));
+
+vi.mock("@/components/Topbar", () => ({
+  Topbar: () => <div data-testid="topbar" />,
+}));
+
+vi.mock("@/components/AddListingLinkForm", () => ({
+  AddListingLinkForm: () => <div data-testid="add-listing-form" />,
+}));
+
+vi.mock("@/components/ListingsTable", () => ({
+  ListingsTable: () => <div data-testid="listings-table" />,
+}));
+
+vi.mock("@/components/IngestionStatusPanel", () => ({
+  IngestionStatusPanel: ({
+    data,
+    error,
+  }: {
+    data: { sources: unknown[] } | null;
+    error: string | null;
+  }) => (
+    <section
+      data-testid="ingestion-panel"
+      data-error={error ?? ""}
+    >
+      {error ?? `sources:${data?.sources.length ?? 0}`}
+    </section>
+  ),
+}));
+
+vi.mock("@/styles/ingestion.css", () => ({}));
+
+const listingResult = {
+  ok: true,
+  status: 200,
+  data: {
+    items: [],
+    total: 0,
+  },
+};
+
+const vocabResult = {
+  ok: true,
+  status: 200,
+  data: {},
+};
+
+const ingestionResult = {
+  ok: true,
+  status: 200,
+  data: {
+    sources: [
+      {
+        key: "sheypoor",
+        label_fa: "شیپور",
+        label_en: "Sheypoor",
+        source_status: "planned",
+        last_run: null,
+      },
+      {
+        key: "divar",
+        label_fa: "دیوار",
+        label_en: "Divar",
+        source_status: "planned",
+        last_run: null,
+      },
+      {
+        key: "ihome",
+        label_fa: "آی‌هوم",
+        label_en: "iHome",
+        source_status: "planned",
+        last_run: null,
+      },
+      {
+        key: "kilid",
+        label_fa: "کیلید",
+        label_en: "Kilid",
+        source_status: "planned",
+        last_run: null,
+      },
+    ],
+  },
+};
+
+function signedIn(
+  role: "manager" | "advisor" = "manager",
+  mustChangePassword = false,
+) {
+  mocks.getCurrentUser.mockResolvedValue({
+    status: "ok",
+    data: {
+      user: {
+        full_name: "Test User",
+        role,
+        must_change_password: mustChangePassword,
+      },
+      agency: {
+        name: "Test Agency",
+      },
+    },
+  });
+}
+
+function renderPage(locale = "fa") {
+  return ListingsPage({
+    params: Promise.resolve({ locale }),
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+
+  signedIn();
+  mocks.getSessionToken.mockResolvedValue("test-token");
+
+  mocks.apiFetch.mockImplementation(async (path: string) => {
+    if (path.startsWith("/api/v1/listings")) {
+      return listingResult;
+    }
+
+    if (path === "/api/v1/vocab") {
+      return vocabResult;
+    }
+
+    if (path === "/api/v1/ingestion/status") {
+      return ingestionResult;
+    }
+
+    throw new Error(`Unexpected API request: ${path}`);
+  });
+});
+
+afterEach(() => cleanup());
+
+describe("ListingsPage", () => {
+  it("renders the ingestion panel for a Manager and requests its status", async () => {
+    const page = await renderPage();
+    render(page);
+
+    expect(screen.getByTestId("topbar")).toBeTruthy();
+    expect(screen.getByTestId("ingestion-panel").textContent)
+      .toBe("sources:4");
+    expect(screen.getByTestId("add-listing-form")).toBeTruthy();
+    expect(screen.getByText("فعلاً آگهی جدیدی نیست.")).toBeTruthy();
+
+    expect(mocks.apiFetch).toHaveBeenCalledWith(
+      "/api/v1/ingestion/status",
+      { token: "test-token" },
+    );
+  });
+
+  it("does not render the ingestion panel or request its API for an Advisor", async () => {
+    signedIn("advisor");
+
+    const page = await renderPage();
+    render(page);
+
+    expect(screen.queryByTestId("ingestion-panel")).toBeNull();
+
+    expect(mocks.apiFetch).not.toHaveBeenCalledWith(
+      "/api/v1/ingestion/status",
+      expect.anything(),
+    );
+
+    expect(mocks.apiFetch).toHaveBeenCalledWith(
+      "/api/v1/listings?status=new&page=1&page_size=20",
+      { token: "test-token" },
+    );
+
+    expect(screen.getByTestId("add-listing-form")).toBeTruthy();
+  });
+
+  it("keeps the Listings page available when ingestion returns 503", async () => {
+    mocks.apiFetch.mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/v1/listings")) return listingResult;
+      if (path === "/api/v1/vocab") return vocabResult;
+
+      if (path === "/api/v1/ingestion/status") {
+        return {
+          ok: false,
+          status: 503,
+          error: { code: "unavailable", message: "Internal details" },
+          retryAfter: null,
+        };
+      }
+
+      throw new Error(`Unexpected API request: ${path}`);
+    });
+
+    const page = await renderPage();
+    render(page);
+
+    const panel = screen.getByTestId("ingestion-panel");
+
+    expect(panel.textContent).toBe("اطلاعات وضعیت دریافت آگهی‌ها در دسترس نیست.");
+    expect(panel.getAttribute("data-error"))
+      .toBe("اطلاعات وضعیت دریافت آگهی‌ها در دسترس نیست.");
+
+    expect(screen.getByTestId("add-listing-form")).toBeTruthy();
+    expect(screen.queryByTestId("listings-table")).toBeNull();
+  });
+
+  it("redirects to login when ingestion returns 401", async () => {
+    mocks.apiFetch.mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/v1/listings")) return listingResult;
+      if (path === "/api/v1/vocab") return vocabResult;
+
+      if (path === "/api/v1/ingestion/status") {
+        return {
+          ok: false,
+          status: 401,
+          error: { code: "unauthorized", message: "Unauthorized" },
+          retryAfter: null,
+        };
+      }
+
+      throw new Error(`Unexpected API request: ${path}`);
+    });
+
+    await expect(renderPage()).rejects.toThrow("REDIRECT:/fa/login");
+  });
+
+  it("redirects unauthenticated users without making API requests", async () => {
+    mocks.getCurrentUser.mockResolvedValue({
+      status: "unauthenticated",
+    });
+
+    await expect(renderPage()).rejects.toThrow("REDIRECT:/fa/login");
+
+    expect(mocks.apiFetch).not.toHaveBeenCalled();
+  });
+
+  it("redirects users who must change their password", async () => {
+    signedIn("advisor", true);
+
+    await expect(renderPage()).rejects.toThrow(
+      "REDIRECT:/fa/change-password",
+    );
+
+    expect(mocks.apiFetch).not.toHaveBeenCalled();
+  });
+
+  it("shows an unavailable state when the current-user request fails", async () => {
+    mocks.getCurrentUser.mockResolvedValue({
+      status: "unavailable",
+    });
+
+    const page = await renderPage();
+    render(page);
+
+    expect(screen.getByRole("alert").textContent)
+      .toBe("ارتباط با سرور برقرار نشد. کمی بعد دوباره تلاش کنید.");
+
+    expect(mocks.apiFetch).not.toHaveBeenCalled();
+  });
+});

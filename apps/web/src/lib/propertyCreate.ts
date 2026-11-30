@@ -61,6 +61,8 @@ const NULLABLE: Record<string, Check> = {
   occupancy: str(64),
   is_divided: bool,
   vacate_date: date,
+  is_corner: bool,
+  ownership_dang: int(1, 6),
   owner_name: str(120),
   owner_phone: str(32),
   price_total: money,
@@ -75,14 +77,12 @@ const NULLABLE: Record<string, Check> = {
   notes: str(2000),
 };
 
-// Fields that have a default on the backend and must not be null when sent.
+// Fields that remain non-nullable in the Property model.
 const NON_NULL: Record<string, Check> = {
   property_types: list(13, 64),
   amenities: list(40, 64),
   custom_amenities: list(20, 120),
-  is_corner: bool,
   is_urgent: bool,
-  ownership_dang: int(1, 6),
 };
 
 /**

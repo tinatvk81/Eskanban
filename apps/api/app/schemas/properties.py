@@ -53,13 +53,13 @@ class PropertyFields(BaseModel):
     total_units: int | None = Field(default=None, ge=0, le=2000)
     build_year: int | None = Field(default=None, ge=1200, le=1600)  # Jalali year
     direction: str | None = None
-    is_corner: bool = False
+    is_corner: bool | None = None
     amenities: list[str] = Field(default_factory=list, max_length=40)
     custom_amenities: list[str] = Field(default_factory=list, max_length=20)
 
     document_type: str | None = None
     document_note: str | None = Field(default=None, max_length=200)
-    ownership_dang: int = Field(default=6, ge=1, le=6)  # 6 = full ownership; less = shared
+    ownership_dang: int | None = Field(default=None, ge=1, le=6)  # NULL = unknown
     is_divided: bool | None = None  # None = unknown
     deed_scope: str | None = None
     ownership_kind: str | None = None
@@ -214,13 +214,13 @@ class PropertyOut(BaseModel):
     total_units: int | None
     build_year: int | None
     direction: str | None
-    is_corner: bool
+    is_corner: bool | None
     amenities: list[str]
     custom_amenities: list[str]
 
     document_type: str | None
     document_note: str | None
-    ownership_dang: int
+    ownership_dang: int | None
     is_divided: bool | None
     deed_scope: str | None
     ownership_kind: str | None

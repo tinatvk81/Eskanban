@@ -152,6 +152,12 @@ describe("propertyToFormValues", () => {
     });
   });
 
+  it("preserves unknown corner and ownership share values", () => {
+    const v = propertyToFormValues({ ...prop, is_corner: null, ownership_dang: null });
+    expect(v.is_corner).toBe("");
+    expect(v.ownership_dang).toBe("");
+  });
+
   it("turns null fields into empty strings", () => {
     const v = propertyToFormValues(emptyOptional);
     for (const key of ["district", "address", "land_area_m2", "rooms", "owner_phone", "notes"] as const) {
@@ -207,10 +213,10 @@ describe("buildUpdatePayload round trip", () => {
     if (r.ok) expect(r.body).not.toHaveProperty("address");
   });
 
-  it("sends ownership_dang 6 when it was cleared", () => {
+  it("sends unknown ownership_dang when it was cleared", () => {
     const values = { ...propertyToFormValues(prop), ownership_dang: "" };
     const r = buildUpdatePayload(values, prop.version, prop.convertible_options);
-    expect(r.ok && r.body.ownership_dang).toBe(6);
+    expect(r.ok && r.body.ownership_dang).toBe(null);
   });
 
   it("never sends owner_user_id", () => {

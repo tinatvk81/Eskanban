@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api.errors import register_error_handlers
-from app.api.v1 import auth, health, listings, properties, reference, users
+from app.api.v1 import auth, health, ingestion, listings, properties, reference, users
 from app.core.config import get_settings
 
 
@@ -29,6 +29,7 @@ def create_app() -> FastAPI:
     app.include_router(properties.router, prefix="/api/v1")
     app.include_router(reference.router, prefix="/api/v1")
     app.include_router(listings.router, prefix="/api/v1")
+    app.include_router(ingestion.router, prefix="/api/v1")
 
     return app
 

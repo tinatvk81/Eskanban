@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+
+import { describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { getMessages } from "@/i18n/getMessages";
+import { IngestionStatusPanel } from "./IngestionStatusPanel";
+import type { IngestionStatusResponse } from "@/lib/ingestionTypes";
+
+const messages = getMessages("fa").listings.ingestion;
+
+const emptyData: IngestionStatusResponse = {
+  sources: [
+    { key: "sheypoor", label_fa: "شیپور", label_en: "Sheypoor", source_status: "planned", last_run: null },
+    { key: "divar", label_fa: "دیوار", label_en: "Divar", source_status: "planned", last_run: null },
+    { key: "ihome", label_fa: "آی‌هوم", label_en: "iHome", source_status: "planned", last_run: null },
+    { key: "kilid", label_fa: "کیلید", label_en: "Kilid", source_status: "planned", last_run: null },
+  ],
+};
+
+afterEach(() => cleanup());
+
+describe("IngestionStatusPanel", () => {
+  it("renders all four sources and their no-run state", () => {
+    render(
+      <IngestionStatusPanel
+        locale="fa"
+        messages={messages}
+        data={emptyData}
+      />,
+    );
+
+    for (const name of ["شیپور", "دیوار", "آی‌هوم", "کیلید"]) {
+      expect(screen.getByText(name)).toBeTruthy();
+    }
+
+    expect(screen.getAllByText(messages.noRuns)).toHaveLength(4);
+    expect(screen.getAllByText(messages.sourceStatus.planned)).toHaveLength(4);
+  });
+
+  it("renders latest run status, timestamps and counters", () => {
+    const data: IngestionStatusResponse = {
+      sources: [
+        {
+          ...emptyData.sources[0],
+          last_run: {
+            status: "succeeded",
+            started_at: "2026-11-25T15:00:00Z",
+            finished_at: "2026-11-25T15:02:00Z",
+            records_seen: 12,
+            listings_created: 3,
+            listings_updated: 4,
+            listings_marked_gone: 1,
+          },
+        },
+      ],
+    };
+
+    render(
+      <IngestionStatusPanel
+        locale="en"
+        messages={getMessages("en").listings.ingestion}
+        data={data}
+      />,
+    );
+
+    expect(screen.getByText("Sheypoor")).toBeTruthy();
+    expect(screen.getByText("Succeeded")).toBeTruthy();
+    expect(screen.getByText("Records seen")).toBeTruthy();
+    expect(screen.getByText("12")).toBeTruthy();
+    expect(screen.getByText("3")).toBeTruthy();
+    expect(screen.getByText("4")).toBeTruthy();
+    expect(screen.getByText("1")).toBeTruthy();
+  });
+
+  it("shows a translated error without exposing backend details", () => {
+    render(
+      <IngestionStatusPanel
+        locale="fa"
+        messages={messages}
+        data={null}
+        error={messages.unavailable}
+      />,
+    );
+
+    expect(screen.getByRole("alert").textContent).toBe(messages.unavailable);
+    expect(screen.queryByText("INTERNAL_SECRET_ERROR")).toBeNull();
+  });
+});

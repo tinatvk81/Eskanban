@@ -7,7 +7,10 @@
   "address": "مشهد، نمونه",
   "district": "احمدآباد",
   "deal_type": "sale",
-  "property_types": ["apartment", " apartment ", "residential"],
+  "property_types": [
+    "apartment",
+    " apartment "
+  ],
   "price_total": "۱۲٬۵۰۰٬۰۰۰٬۰۰۰",
   "deposit": null,
   "monthly_rent": null,

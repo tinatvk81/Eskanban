@@ -21,6 +21,7 @@ class VocabItem(BaseModel):
 
 class CityOut(BaseModel):
     id: int
+    code: str
     name: str
     province_id: int
     province_name: str
@@ -74,6 +75,7 @@ def search_cities(
     return [
         CityOut(
             id=city.id,
+            code=city.code,
             name=city.name,
             province_id=province.id,
             province_name=province.name,
@@ -108,6 +110,7 @@ def get_city(
     city, province = row
     return CityOut(
         id=city.id,
+        code=city.code,
         name=city.name,
         province_id=province.id,
         province_name=province.name,

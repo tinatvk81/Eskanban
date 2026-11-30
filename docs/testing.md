@@ -123,6 +123,11 @@ Update it when test files are added, removed or moved.
 | Tenancy | `tests/test_tenancy.py`, `tests/test_tenancy_statement_shapes.py` |
 | Users | `tests/test_users_api.py` |
 | Shared fixtures | `tests/conftest.py` |
+| Sheypoor offline parser / connector | `tests/test_sheypoor_parser.py`, `tests/test_sheypoor_connector.py` |
+| Ingestion upsert, lifecycle, retention and CLI | `tests/test_ingestion_service.py`, `tests/test_ingestion_cycle.py`, `tests/test_ingestion_lifecycle.py`, `tests/test_ingest_cli.py`, `tests/test_sheypoor_ingestion_cycle.py` |
+| Ingestion mapper (source-independent) | `tests/test_ingestion_mapper.py` |
+| Ingestion status API (Manager only) | `tests/test_ingestion_status_api.py` |
+| Listing inbox service | `tests/test_listings_service.py` |
 
 ### Frontend
 
@@ -148,6 +153,9 @@ Update it when test files are added, removed or moved.
 | Property detail helpers | `src/lib/propertyDetail.test.ts` |
 | Property form payload builder | `src/lib/propertyForm.test.ts` |
 | Property query helpers | `src/lib/propertyQuery.test.ts` |
+| Listings page (Manager vs Advisor, ingestion 401/503) | `src/app/[locale]/listings/page.test.tsx` |
+| Ingestion status panel | `src/components/IngestionStatusPanel.test.tsx` |
+| Listing inbox UI and helpers | `src/components/ListingsTable.test.tsx`, `src/components/AddListingLinkForm.test.tsx`, `src/lib/listingCreate.test.ts`, `src/lib/listingActions.test.ts` |
 
 The Frontend test inventory includes direct component tests and a page-level test for
 `FileDetailPage`. These tests cover selected component behavior and server-page orchestration;
@@ -165,6 +173,8 @@ Choose tests based on the behavior being changed.
 | Property action BFF | `route.test.ts`, `propertyActions.test.ts` |
 | Property detail UI | New component/page tests; `propertyDetail.test.ts` for helper regressions |
 | Create/edit property | Property API/service tests and new form/BFF tests |
+| Sheypoor parser / category discovery parsing | `test_sheypoor_parser.py`, `test_sheypoor_connector.py` and `test_ingestion_mapper.py` |
+| Ingestion lifecycle / Gone retention | `test_ingestion_lifecycle.py`, `test_sheypoor_ingestion_cycle.py`, `test_ingest_cli.py` |
 | Statistics | Property API/service tests and Dashboard integration tests |
 | User management | `test_users_api.py` and new Frontend tests |
 | Tenant isolation | `test_tenancy.py`, `test_security.py`, `test_tenancy_statement_shapes.py` |
@@ -232,3 +242,21 @@ When adding or moving tests:
 - Run a focused file from the repo root: `npm --prefix apps/web run test -- '<path to test file>'`.
 - Do not force `--pool=threads`. With the repo under `/mnt/c/...` in WSL it failed with `Timeout waiting for worker to respond` after 60 s (2026-11-22). The default pool works.
 - The Vite `configLoader: 'native'` warning about `vitest.config.ts` is known and non-blocking.
+- 2026-11-26: a full run of 34 test files started 32 workers at about 20 s startup each under `/mnt/c`; two files failed to start (`Timeout waiting for worker to respond`) and the other 32 passed. That is a startup timeout, not a test failure, but those files did not run. Run any file that timed out on its own, for example `npm --prefix apps/web run test -- 'src/app/[locale]/dashboard/page.test.tsx' 'src/app/[locale]/files/new/page.test.tsx'`. Limiting concurrency with `-- --maxWorkers=4` is a likely remedy but has not been verified in WSL. A Linux filesystem checkout (for example `~/Eskanban`) avoids the slow `/mnt/c` startup.
+- Unknown dang is `NULL` and never matches `min_dang` / `max_dang`; tests that need a dang match must set `ownership_dang` explicitly.
+
+### Sheypoor offline ingestion cycle
+
+Run `pytest tests/test_sheypoor_ingestion_cycle.py -q` from `apps/api` with the PostgreSQL test database configured. The test uses fake HTTP responses and verifies connector-to-database integration without making requests to Sheypoor.
+
+### Ingestion lifecycle and Gone retention
+
+```bash
+cd apps/api
+pytest tests/test_ingestion_lifecycle.py tests/test_sheypoor_ingestion_cycle.py tests/test_sheypoor_parser.py tests/test_sheypoor_connector.py tests/test_ingest_cli.py -q
+```
+
+The PostgreSQL tests cover explicit out-of-scope transitions, duplicate-signal
+handling, 90-day retention boundaries, cascade deletion of Inbox/Evidence, and
+preservation of converted Property records. Tests use offline fixtures/fake
+transport and do not contact listing sites.

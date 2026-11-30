@@ -28,7 +28,7 @@ def test_maps_offline_divar_fixture_to_normalized_listing() -> None:
     assert result.external_id == "divar-test-1001"
     assert result.title == "آپارتمان دو خوابه"
     assert result.owner_phone == "09120000000"
-    assert result.property_types == ("apartment", "residential")
+    assert result.property_types == ("apartment",)
     assert result.price_total == 12_500_000_000
     assert result.posted_at == date(2026, 11, 20)
     assert result.deposit is None
@@ -92,16 +92,51 @@ def test_accepts_ascii_and_persian_numeric_strings() -> None:
     assert result.deposit == 12_345
 
 
-def test_preserves_zero_values() -> None:
+def test_zero_prices_are_not_treated_as_real_prices() -> None:
     result = map_raw_listing(
         "divar",
-        minimal_listing(price_total=0, deposit="۰", monthly_rent=0, city_id=0),
+        minimal_listing(price_total=0, deposit="۰", monthly_rent=0),
     )
 
-    assert result.price_total == 0
-    assert result.deposit == 0
-    assert result.monthly_rent == 0
-    assert result.city_id == 0
+    assert result.price_total is None
+    assert result.deposit is None
+    assert result.monthly_rent is None
+    assert result.price_status == "unknown"
+
+
+def test_rejects_values_outside_property_vocabulary() -> None:
+    with pytest.raises(ValueError, match="property_types"):
+        map_raw_listing("divar", minimal_listing(property_types=["residential"]))
+
+
+def test_maps_property_attributes_and_evidence() -> None:
+    result = map_raw_listing(
+        "sheypoor",
+        minimal_listing(
+            deal_type="sale",
+            property_types=["apartment"],
+            built_area_m2="۱۶۰",
+            rooms="3",
+            floor=2,
+            amenities=["elevator", "parking"],
+            is_corner=False,
+            ownership_dang=6,
+            price_total=12_000_000,
+            price_status="numeric",
+            field_evidence=[{
+                "field_name": "built_area_m2",
+                "value": 160,
+                "source_section": "description",
+                "extraction_method": "semantic_parser",
+                "confidence": 0.94,
+            }],
+        ),
+    )
+    assert result.built_area_m2 == 160
+    assert result.rooms == 3
+    assert result.amenities == ("elevator", "parking")
+    assert result.observed_fields is not None and "is_corner" in result.observed_fields
+    assert result.field_evidence[0].field_name == "built_area_m2"
 
 
 def test_normalizes_optional_text_and_property_types() -> None:
@@ -126,3 +161,35 @@ def test_accepts_date_object() -> None:
     )
 
     assert result.posted_at == date(2026, 11, 20)
+
+
+def test_seller_type_requires_an_explicit_supported_classification() -> None:
+    unknown = map_raw_listing("sheypoor", minimal_listing(owner_name="کاربر شیپور"))
+    assert unknown.seller_type is None
+
+    personal = map_raw_listing(
+        "sheypoor", minimal_listing(seller_type="private_person")
+    )
+    assert personal.seller_type == "private_person"
+    assert personal.observed_fields is not None
+    assert "seller_type" in personal.observed_fields
+
+    with pytest.raises(ValueError, match="seller_type"):
+        map_raw_listing("sheypoor", minimal_listing(seller_type="person"))
+
+
+def test_rejects_short_term_deal_type() -> None:
+    with pytest.raises(ValueError, match="deal_type"):
+        map_raw_listing("sheypoor", minimal_listing(deal_type="daily_rent"))
+
+
+def test_mapper_respects_explicit_observed_fields():
+    raw = {
+        "external_id": "sheypoor-123456789",
+        "url": "https://www.sheypoor.com/v/sample-123456789.html",
+        "title": "Sample",
+        "deal_type": "sale",
+        "observed_fields": ["title", "deal_type"],
+    }
+    mapped = map_raw_listing("sheypoor", raw)
+    assert mapped.observed_fields == frozenset({"title", "deal_type"})

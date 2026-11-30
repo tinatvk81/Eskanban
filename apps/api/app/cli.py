@@ -4,9 +4,11 @@
         --seats 3 --manager-name "Ali Rezaei" --manager-phone 09121234567
     python -m app.cli set-password --phone 09121234567
     python -m app.cli ingest --source divar
+    python -m app.cli purge-gone --retention-days 90
 
 Passwords are always typed at a hidden prompt, never passed as arguments.
 The ingest command needs no password; it does nothing unless ESKANBAN_INGESTION_ENABLED is true.
+The purge-gone command needs no password; it is a dry run unless --execute is supplied.
 """
 
 import argparse
@@ -19,8 +21,19 @@ from app.core.phone import normalize_phone
 from app.db.models import Plan, SourceIngestionRun, User
 from app.db.session import system_session
 from app.ingest.runner import run_source, validate_source
+from app.ingest.service import count_expired_gone_listings, purge_expired_gone_listings
 from app.services.agencies import create_agency
 from app.services.auth import reset_password
+
+
+def _positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be an integer") from exc
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return parsed
 
 
 def _prompt_password() -> str:
@@ -92,7 +105,7 @@ def cmd_ingest(args: argparse.Namespace, _password: str) -> str:
             run.records_seen = result.seen
             run.listings_created = result.created
             run.listings_updated = result.updated
-            run.listings_marked_gone = 0
+            run.listings_marked_gone = result.marked_gone
             run.error_message = None
             session.commit()
 
@@ -113,8 +126,25 @@ def cmd_ingest(args: argparse.Namespace, _password: str) -> str:
 
     return (
         f"Ingested '{args.source}': seen={result.seen} created={result.created} "
-        f"updated={result.updated} restored={result.restored} run={run_id}"
+        f"updated={result.updated} restored={result.restored} "
+        f"marked_gone={result.marked_gone} run={run_id}"
     )
+
+
+def cmd_purge_gone(args: argparse.Namespace, _password: str) -> str:
+    with system_session() as session:
+        if args.execute:
+            count = purge_expired_gone_listings(
+                session, retention_days=args.retention_days
+            )
+            session.commit()
+            action = "Purged"
+        else:
+            count = count_expired_gone_listings(
+                session, retention_days=args.retention_days
+            )
+            action = "Would purge"
+    return f"{action} {count} Gone source listings (retention_days={args.retention_days})"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -138,6 +168,15 @@ def build_parser() -> argparse.ArgumentParser:
     ingest = sub.add_parser("ingest", help="ingest listings from one enabled source (no password)")
     ingest.add_argument("--source", required=True)
     ingest.set_defaults(func=cmd_ingest, needs_password=False)
+
+    purge = sub.add_parser(
+        "purge-gone", help="delete Gone source listings older than the retention period"
+    )
+    purge.add_argument("--retention-days", type=_positive_int, default=90)
+    purge.add_argument(
+        "--execute", action="store_true", help="actually delete; default is a safe dry run"
+    )
+    purge.set_defaults(func=cmd_purge_gone, needs_password=False)
     return parser
 
 

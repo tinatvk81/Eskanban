@@ -117,7 +117,7 @@ export function PropertyDetail({ property: p, vocab, locale, t }: Props) {
             [f.totalUnits, formatPlain(p.total_units, locale)],
             [f.buildYear, formatPlain(p.build_year, locale)],
             [f.direction, pick("directions", p.direction)],
-            [f.corner, p.is_corner ? d.yes : null],
+            [f.corner, p.is_corner === true ? d.yes : p.is_corner === false ? d.no : null],
           ]}
         />
 
@@ -128,7 +128,7 @@ export function PropertyDetail({ property: p, vocab, locale, t }: Props) {
           rows={[
             [f.documentType, pick("document_types", p.document_type)],
             [f.documentNote, p.document_note],
-            [f.ownershipDang, d.dang.replace("{n}", formatNumber(p.ownership_dang, locale, 0))],
+            [f.ownershipDang, p.ownership_dang === null ? null : d.dang.replace("{n}", formatNumber(p.ownership_dang, locale, 0))],
             [f.divided, yesNo(p.is_divided)],
             [f.deedScope, pick("deed_scopes", p.deed_scope)],
             [f.ownershipKind, pick("ownership_kinds", p.ownership_kind)],

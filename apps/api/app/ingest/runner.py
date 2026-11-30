@@ -12,7 +12,7 @@ from app.core.config import get_settings
 from app.core.errors import DomainError, InvalidInput
 from app.domain import sources as source_registry
 from app.domain.sources import SourceStatus
-from app.ingest.contracts import NormalizedListing
+from app.ingest.contracts import NormalizedListing, OutOfScopeListing
 from app.ingest.mapper import map_raw_listing
 from app.ingest.registry import CONNECTORS, ConnectorFactory
 from app.ingest.service import IngestResult, ingest_listings
@@ -54,7 +54,9 @@ def validate_source(source_key: str) -> ConnectorFactory:
     return factory
 
 
-def _fetch_and_map(source_key: str, factory: ConnectorFactory) -> list[NormalizedListing]:
+def _fetch_and_map(
+    source_key: str, factory: ConnectorFactory
+) -> tuple[list[NormalizedListing], list[OutOfScopeListing]]:
     try:
         connector = factory()
         raw_records = list(connector.fetch_listings())
@@ -69,12 +71,21 @@ def _fetch_and_map(source_key: str, factory: ConnectorFactory) -> list[Normalize
         )
 
     items: list[NormalizedListing] = []
+    out_of_scope: list[OutOfScopeListing] = []
     for index, raw in enumerate(raw_records, start=1):
+        if isinstance(raw, OutOfScopeListing):
+            if raw.source != source_key:
+                raise ConnectorFailed(
+                    "out-of-scope observation reports source "
+                    f"'{raw.source}', expected '{source_key}'"
+                )
+            out_of_scope.append(raw)
+            continue
         try:
             items.append(map_raw_listing(source_key, raw))
         except (ValueError, TypeError) as exc:
             raise InvalidInput(f"record {index}: {exc}") from exc
-    return items
+    return items, out_of_scope
 
 
 def run_source(
@@ -90,4 +101,5 @@ def run_source(
     normal gate checks.
     """
     factory = connector_factory or validate_source(source_key)
-    return ingest_listings(session, _fetch_and_map(source_key, factory))
+    items, out_of_scope = _fetch_and_map(source_key, factory)
+    return ingest_listings(session, items, out_of_scope=out_of_scope)

@@ -779,10 +779,23 @@ def search_cities(
         stmt = stmt.where(City.province_id == province_id)
 
     if query:
+        digit_map = str.maketrans(
+            "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
+            "01234567890123456789",
+        )
+        normalized_query = normalize_text(query.translate(digit_map))
+        escaped_query = _like_escape(normalized_query)
+
         stmt = stmt.where(
-            City.name_normalized.like(
-                f"{_like_escape(normalize_text(query))}%",
-                escape="\\",
+            or_(
+                City.name_normalized.like(
+                    f"{escaped_query}%",
+                    escape="\\",
+                ),
+                City.code.like(
+                    f"{escaped_query}%",
+                    escape="\\",
+                ),
             )
         )
 

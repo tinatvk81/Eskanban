@@ -1,15 +1,14 @@
-"""Connector registry (F7 S2.4): maps a source key to a connector factory.
-
-Empty on purpose: real connectors are added per source in slice S3, each only
-after its access gate is recorded in docs/listing-sources.md. Tests register fakes.
-"""
+"""Connector registry; source execution still requires its explicit status gate."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
 from app.ingest.contracts import ListingConnector
+from app.ingest.sheypoor_connector import SheypoorConnector
 
 ConnectorFactory = Callable[[], ListingConnector]
 
-CONNECTORS: dict[str, ConnectorFactory] = {}
+# Registration does not enable a source. Sheypoor remains PLANNED until the
+# owner-approved live validation and operational acceptance are complete.
+CONNECTORS: dict[str, ConnectorFactory] = {"sheypoor": SheypoorConnector}

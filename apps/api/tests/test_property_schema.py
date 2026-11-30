@@ -8,9 +8,9 @@ def _base(**kw):
     return {"deal_type": "sale", "city_id": 1} | kw
 
 
-def test_minimal_payload_is_valid_and_defaults_apply():
+def test_minimal_payload_preserves_unknown_values():
     p = PropertyCreate(**_base())
-    assert p.ownership_dang == 6 and p.is_corner is False and p.amenities == []
+    assert p.ownership_dang is None and p.is_corner is None and p.amenities == []
 
 
 @pytest.mark.parametrize(

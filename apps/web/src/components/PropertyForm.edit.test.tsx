@@ -43,6 +43,7 @@ const edit: EditData = {
     address: "وکیل‌آباد",
     deposit: "200000000",
     monthly_rent: "8000000",
+    ownership_dang: "6",
   },
   convertibleOptions: [{ deposit: 100_000_000, monthly_rent: 12_000_000 }],
   city: { id: 514, name: "مشهد", province_id: 11, province_name: "خراسان رضوی" },

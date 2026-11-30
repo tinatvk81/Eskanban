@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CityPicker } from "@/components/CityPicker";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/types";
 import { errorText } from "@/lib/errorText";
@@ -47,20 +48,19 @@ function ConvertRow({
   const l = t.listings;
   const router = useRouter();
   const [dealType, setDealType] = useState(row.deal_type ?? "");
-  const [cityId, setCityId] = useState(row.city_id ? String(row.city_id) : "");
+  const [cityId, setCityId] = useState<number | null>(row.city_id ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const cityNum = Number(cityId);
-    if (!dealType || !Number.isSafeInteger(cityNum) || cityNum <= 0) {
+    if (!dealType || cityId === null || !Number.isSafeInteger(cityId) || cityId <= 0) {
       setError(l.convertMissing);
       return;
     }
     setBusy(true);
     setError(null);
-    const result = await call(row.id, "convert", { deal_type: dealType, city_id: cityNum });
+    const result = await call(row.id, "convert", { deal_type: dealType, city_id: cityId });
     setBusy(false);
     if (result.ok) {
       onDone();
@@ -87,16 +87,17 @@ function ConvertRow({
           ))}
         </select>
       </label>
-      <label className="files-field">
-        <span>{l.cityIdLabel}</span>
-        <input
-          type="text"
-          inputMode="numeric"
-          value={cityId}
-          onChange={(e) => setCityId(e.target.value)}
-          placeholder={l.cityIdPlaceholder}
-        />
-      </label>
+      <CityPicker
+        initialCityId={row.city_id ?? null}
+        value={cityId}
+        onChange={setCityId}
+        label={l.cityIdLabel}
+        placeholder={l.cityIdPlaceholder}
+        searching={l.citySearching}
+        noResults={l.cityNoResults}
+        cityCodeLabel={l.cityCodeLabel}
+        selectedCityIdLabel={l.selectedCityIdLabel}
+      />
       <div className="files-actions">
         <button type="submit" className="files-btn files-btn--primary" disabled={busy}>
           {busy ? l.converting : l.convertConfirm}

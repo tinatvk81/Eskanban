@@ -53,7 +53,11 @@ def _get(session, external_id: str = "divar-test-1001") -> SourceListing:
 
 
 def _assert_matches(row: SourceListing, expected: NormalizedListing) -> None:
+    # These fields describe extraction metadata; they are not SourceListing columns.
+    non_persisted_fields = {"observed_fields", "field_evidence"}
     for f in fields(NormalizedListing):
+        if f.name in non_persisted_fields:
+            continue
         stored = getattr(row, f.name)
         wanted = getattr(expected, f.name)
         if isinstance(wanted, tuple):

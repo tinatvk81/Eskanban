@@ -80,7 +80,7 @@ class Property(IdMixin, TimestampMixin, TenantMixin, Base):
     total_units: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     build_year: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)  # Jalali year
     direction: Mapped[str | None] = mapped_column(String(10), nullable=True)
-    is_corner: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    is_corner: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     amenities: Mapped[list[str]] = mapped_column(
         ARRAY(String(30)), nullable=False, server_default=text("'{}'")
     )
@@ -91,7 +91,7 @@ class Property(IdMixin, TimestampMixin, TenantMixin, Base):
     # --- legal ---
     document_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
     document_note: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    ownership_dang: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="6")
+    ownership_dang: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     is_divided: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # NULL = unknown
     deed_scope: Mapped[str | None] = mapped_column(String(20), nullable=True)
     ownership_kind: Mapped[str | None] = mapped_column(String(10), nullable=True)

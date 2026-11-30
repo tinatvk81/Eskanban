@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 type City = {
   id: number;
+  code: string;
   name: string;
   province_id: number;
   province_name: string;

@@ -95,3 +95,98 @@ def test_gone_listing_is_restored_when_seen_again(clean, system):
 def test_ingestion_never_creates_inbox_rows(clean, system):
     ingest_listings(system, [_item(), _item(external_id="a2")], now=T1)
     assert system.scalar(select(func.count()).select_from(ListingInbox)) == 0
+
+
+def test_unobserved_fields_keep_previous_values(clean, system):
+    from app.ingest.mapper import map_raw_listing
+
+    first = map_raw_listing(
+        "divar",
+        {
+            "external_id": "partial-1",
+            "url": "https://divar.ir/v/partial-1",
+            "title": "عنوان قبلی",
+            "price_total": 900_000,
+        },
+    )
+    second = map_raw_listing(
+        "divar",
+        {
+            "external_id": "partial-1",
+            "url": "https://divar.ir/v/partial-1",
+            "owner_name": "مالک جدید",
+        },
+    )
+    ingest_listings(system, [first], now=T1)
+    ingest_listings(system, [second], now=T2)
+    row = _get(system, "partial-1")
+    assert row.title == "عنوان قبلی"
+    assert row.price_total == 900_000
+    assert row.owner_name == "مالک جدید"
+
+
+def test_explicitly_observed_empty_value_clears_previous_value(clean, system):
+    from app.ingest.mapper import map_raw_listing
+
+    first = map_raw_listing(
+        "divar",
+        {"external_id": "clear-1", "url": "https://divar.ir/v/clear-1", "owner_name": "مالک"},
+    )
+    second = map_raw_listing(
+        "divar",
+        {"external_id": "clear-1", "url": "https://divar.ir/v/clear-1", "owner_name": ""},
+    )
+    ingest_listings(system, [first], now=T1)
+    ingest_listings(system, [second], now=T2)
+    assert _get(system, "clear-1").owner_name is None
+
+
+def test_field_evidence_is_saved_and_conflict_is_flagged(clean, system):
+    from app.db.models import SourceListingFieldEvidence
+    from app.ingest.mapper import map_raw_listing
+
+    first = map_raw_listing(
+        "sheypoor",
+        {
+            "external_id": "evidence-1",
+            "url": "https://sheypoor.com/ad/1",
+            "built_area_m2": 160,
+            "field_evidence": [
+                {
+                    "field_name": "built_area_m2",
+                    "value": 160,
+                    "source_section": "specifications",
+                    "extraction_method": "structured_data",
+                    "confidence": 0.99,
+                }
+            ],
+        },
+    )
+    second = map_raw_listing(
+        "sheypoor",
+        {
+            "external_id": "evidence-1",
+            "url": "https://sheypoor.com/ad/1",
+            "built_area_m2": 170,
+            "field_evidence": [
+                {
+                    "field_name": "built_area_m2",
+                    "value": 170,
+                    "source_section": "description",
+                    "extraction_method": "semantic_parser",
+                    "confidence": 0.91,
+                }
+            ],
+        },
+    )
+    ingest_listings(system, [first], now=T1)
+    ingest_listings(system, [second], now=T2)
+    rows = system.scalars(
+        select(SourceListingFieldEvidence).where(
+            SourceListingFieldEvidence.field_name == "built_area_m2"
+        )
+    ).all()
+    assert len(rows) == 2
+    # SQL row order is unspecified; assert the conflict distribution, not position.
+    assert sum(row.conflict_detected is False for row in rows) == 1
+    assert sum(row.conflict_detected is True for row in rows) == 1

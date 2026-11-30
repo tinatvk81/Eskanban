@@ -40,7 +40,8 @@ Commit/push only after the owner accepts (`scripts/ship.sh`). Ask when unsure.
 
 ## Status
 Phase 0 foundation is complete except for staging verification. Phase 1 platform features are implemented locally; GitHub CI's first run, staging deployment, and branch protection remain open.
-Phase 2 Files MVP is in progress: Backend APIs and tests exist; Frontend list, filters, detail, history and property actions are implemented. Create/edit forms, Dashboard statistics integration, user-management UI, attachments, and integration/authorization verification remain. Similar-property search is deferred for security review and must not be exposed or extended without a separate decision. See docs/roadmap.md.
+Phase 2 Files MVP is in progress: Backend APIs and tests exist; Frontend list, filters, detail, history, property actions, create/edit forms and Dashboard statistics are implemented (manual browser checks of the edit flow and Dashboard are pending). User-management UI, attachments, and integration/authorization verification remain.
+F7 listing ingestion (inserted ahead of F5): slice S1 is closed; S2 (shared contract, ingestion service, CLI, run history, 90-day cleanup, Manager status panel) is implemented and tested, pending a manual browser check; the Sheypoor connector is registered in code but the source is still `planned` (nothing runs live); Divar is next, then iHome and Kilid. Similar-property search is deferred for security review and must not be exposed or extended without a separate decision. See docs/roadmap.md.
 
 ## Open questions
 - Runflare specifics (sub-folder deploys, start/migration commands, versions, proxy headers) — see infra/README.md.

@@ -4,6 +4,7 @@ import dataclasses
 import getpass
 import json
 from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from app.db.session import system_session
 from app.domain import sources as source_registry
 from app.domain.sources import SourceStatus
 from app.ingest import registry
+from app.ingest.contracts import OutOfScopeListing
 
 FIXTURE = Path(__file__).parent / "fixtures" / "ingestion" / "divar_listing.json"
 ARGS = ["ingest", "--source", "divar"]
@@ -223,3 +225,74 @@ def test_second_success_creates_a_separate_run(monkeypatch, db, ingestion_clean)
     assert all(run.status == "succeeded" for run in runs)
     assert sorted(run.listings_created for run in runs) == [0, 1]
     assert sorted(run.listings_updated for run in runs) == [0, 1]
+
+
+def test_purge_gone_cli_is_dry_run_by_default(monkeypatch, db, ingestion_clean, capsys):
+    monkeypatch.setattr("app.db.session.get_engine", lambda: db)
+    now = datetime.now(UTC)
+    with system_session(engine=db) as session:
+        session.add(
+            SourceListing(
+                source="sheypoor",
+                external_id="cli-purge-1",
+                url="https://www.sheypoor.com/v/cli-purge-1",
+                is_gone=True,
+                gone_at=now - timedelta(days=91),
+            )
+        )
+        session.add(
+            SourceListing(
+                source="sheypoor",
+                external_id="cli-purge-2",
+                url="https://www.sheypoor.com/v/cli-purge-2",
+                is_gone=True,
+                gone_at=now - timedelta(days=89),
+            )
+        )
+        session.commit()
+
+    assert cli.main(["purge-gone"]) == 0
+    assert "Would purge 1 Gone source listings" in capsys.readouterr().out
+    assert _count(db) == 2
+
+    assert cli.main(["purge-gone", "--execute"]) == 0
+    assert "Purged 1 Gone source listings" in capsys.readouterr().out
+    assert _count(db) == 1
+
+
+def test_purge_gone_cli_rejects_non_positive_retention(capsys):
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["purge-gone", "--retention-days", "0"])
+    assert exc.value.code == 2
+
+
+def test_ingest_run_persists_marked_gone_count(monkeypatch, db, ingestion_clean, capsys):
+    _prepare(monkeypatch, db, connector=FakeConnector([]))
+    with system_session(engine=db) as session:
+        session.add(
+            SourceListing(
+                source="divar",
+                external_id="gone-count-1",
+                url="https://divar.ir/v/gone-count-1",
+            )
+        )
+        session.commit()
+
+    _prepare(
+        monkeypatch,
+        db,
+        connector=FakeConnector(
+            [
+                OutOfScopeListing(
+                    source="divar",
+                    external_id="gone-count-1",
+                    url="https://divar.ir/v/gone-count-1",
+                    reason="out_of_scope_test",
+                )
+            ]
+        ),
+    )
+    assert cli.main(ARGS) == 0
+    assert "marked_gone=1" in capsys.readouterr().out
+    run = _runs(db)[0]
+    assert run.listings_marked_gone == 1

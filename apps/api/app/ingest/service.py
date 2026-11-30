@@ -1,30 +1,34 @@
-"""Global ingestion service: persist normalized listings into source_listings.
-
-Scope (S2.2): upsert by (source, external_id), refresh last_seen_at and bring
-listings back from Gone. It never touches listing_inbox and never commits;
-the caller (CLI in S2.4 or a test) owns the transaction.
-"""
+"""Persist normalized public listing data and append compact field evidence."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, fields
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from enum import Enum
+from uuid import UUID
 
-from sqlalchemy import literal_column, select
+from sqlalchemy import delete, func, literal_column, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.db.models import SourceListing
-from app.ingest.contracts import NormalizedListing
+from app.db.models import SourceListing, SourceListingFieldEvidence
+from app.ingest.contracts import NormalizedListing, OutOfScopeListing
 
 _KEY_FIELDS = ("source", "external_id")
+_METADATA_FIELDS = {"observed_fields", "field_evidence"}
 _COLUMN_NAMES = set(SourceListing.__table__.c.keys())
-_CONTENT_FIELDS = tuple(f.name for f in fields(NormalizedListing) if f.name in _COLUMN_NAMES)
-# Normalized fields that have no matching column (must stay empty; tested).
-UNMAPPED_FIELDS = tuple(f.name for f in fields(NormalizedListing) if f.name not in _COLUMN_NAMES)
-# Policy A: the source is authoritative, so every content field is replaced on update.
-_UPDATE_FIELDS = tuple(name for name in _CONTENT_FIELDS if name not in _KEY_FIELDS)
+_CONTENT_FIELDS = tuple(
+    item.name
+    for item in fields(NormalizedListing)
+    if item.name in _COLUMN_NAMES and item.name not in _KEY_FIELDS
+)
+UNMAPPED_FIELDS = tuple(
+    item.name
+    for item in fields(NormalizedListing)
+    if item.name not in _COLUMN_NAMES and item.name not in _METADATA_FIELDS
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,35 +36,100 @@ class IngestResult:
     seen: int
     created: int
     updated: int
-    restored: int  # subset of `updated`: listings brought back from Gone
+    restored: int
+    marked_gone: int = 0
+
+
+def _json_value(value: object) -> object:
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, UUID):
+        return str(value)
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, Mapping):
+        return {str(key): _json_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_json_value(item) for item in value]
+    return value
+
+
+def _observed_fields(item: NormalizedListing) -> set[str]:
+    if item.observed_fields is None:
+        # Backwards-compatible construction for existing internal callers/tests.
+        return set(_CONTENT_FIELDS)
+    return (set(item.observed_fields) | {"url"}) & set(_CONTENT_FIELDS)
 
 
 def _row(item: NormalizedListing) -> dict[str, object]:
-    row: dict[str, object] = {}
-    for name in _CONTENT_FIELDS:
+    observed = _observed_fields(item)
+    row: dict[str, object] = {
+        "source": item.source,
+        "external_id": item.external_id,
+        "url": item.url,
+    }
+    for name in observed:
         value = getattr(item, name)
         row[name] = list(value) if isinstance(value, tuple) else value
     return row
+
+
+def _save_evidence(session: Session, listing_id: UUID, item: NormalizedListing) -> None:
+    batch_values: dict[str, list[object]] = {}
+    for evidence in item.field_evidence:
+        value = _json_value(evidence.value)
+        previous_values = session.scalars(
+            select(SourceListingFieldEvidence.observed_value).where(
+                SourceListingFieldEvidence.source_listing_id == listing_id,
+                SourceListingFieldEvidence.field_name == evidence.field_name,
+            )
+        ).all()
+        known_values = [*_json_value(previous_values), *batch_values.get(evidence.field_name, [])]
+        conflict = any(previous != value for previous in known_values)
+        session.add(
+            SourceListingFieldEvidence(
+                source_listing_id=listing_id,
+                field_name=evidence.field_name,
+                observed_value=value,
+                source_section=evidence.source_section,
+                extraction_method=evidence.extraction_method,
+                confidence=evidence.confidence,
+                conflict_detected=conflict,
+            )
+        )
+        batch_values.setdefault(evidence.field_name, []).append(value)
 
 
 def ingest_listings(
     session: Session,
     listings: Iterable[NormalizedListing],
     *,
+    out_of_scope: Iterable[OutOfScopeListing] = (),
     now: datetime | None = None,
 ) -> IngestResult:
-    """Upsert listings; the caller commits."""
+    """Upsert by source identity; missing fields preserve previous values.
+
+    Explicitly observed empty values are persisted as NULL/empty collections. Evidence
+    is append-only. The caller owns the transaction and this function never touches
+    listing_inbox or Property.
+    """
     moment = now or datetime.now(UTC)
-    seen = created = updated = restored = 0
+    seen = created = updated = restored = marked_gone = 0
+    active_keys: set[tuple[str, str]] = set()
+    out_of_scope_items = list(out_of_scope)
 
     for item in listings:
         seen += 1
-        was_gone = session.execute(
-            select(SourceListing.is_gone).where(
+        active_keys.add((item.source, item.external_id))
+        existing = session.execute(
+            select(SourceListing.id, SourceListing.is_gone).where(
                 SourceListing.source == item.source,
                 SourceListing.external_id == item.external_id,
             )
-        ).scalar_one_or_none()
+        ).one_or_none()
+        was_gone = bool(existing.is_gone) if existing else False
 
         stmt = insert(SourceListing).values(
             **_row(item),
@@ -70,19 +139,96 @@ def ingest_listings(
             gone_at=None,
         )
         update_values: dict[str, object] = {
-            name: getattr(stmt.excluded, name) for name in _UPDATE_FIELDS
+            name: getattr(stmt.excluded, name)
+            for name in _observed_fields(item)
+            if name not in _KEY_FIELDS
         }
         update_values.update(last_seen_at=moment, is_gone=False, gone_at=None)
         stmt = stmt.on_conflict_do_update(
             index_elements=list(_KEY_FIELDS), set_=update_values
-        ).returning(literal_column("(xmax = 0)").label("inserted"))
-
-        inserted = session.execute(stmt).scalar_one()
+        ).returning(SourceListing.id, literal_column("(xmax = 0)").label("inserted"))
+        listing_id, inserted = session.execute(stmt).one()
         if inserted:
             created += 1
         else:
             updated += 1
             if was_gone:
                 restored += 1
+        _save_evidence(session, listing_id, item)
 
-    return IngestResult(seen=seen, created=created, updated=updated, restored=restored)
+    processed_out_of_scope: set[tuple[str, str]] = set()
+    for observation in out_of_scope_items:
+        seen += 1
+        key = (observation.source, observation.external_id)
+        if key in active_keys or key in processed_out_of_scope:
+            continue
+        processed_out_of_scope.add(key)
+        result = session.execute(
+            update(SourceListing)
+            .where(
+                SourceListing.source == observation.source,
+                SourceListing.external_id == observation.external_id,
+                SourceListing.is_gone.is_(False),
+            )
+            .values(is_gone=True, gone_at=moment)
+            .returning(SourceListing.id)
+        )
+        if result.scalar_one_or_none() is not None:
+            marked_gone += 1
+
+    return IngestResult(
+        seen=seen,
+        created=created,
+        updated=updated,
+        restored=restored,
+        marked_gone=marked_gone,
+    )
+
+
+def _gone_retention_cutoff(now: datetime | None, retention_days: int) -> datetime:
+    if retention_days < 1:
+        raise ValueError("retention_days must be at least 1")
+    moment = now or datetime.now(UTC)
+    return moment - timedelta(days=retention_days)
+
+
+def count_expired_gone_listings(
+    session: Session,
+    *,
+    now: datetime | None = None,
+    retention_days: int = 90,
+) -> int:
+    """Count Gone listings that meet the retention cutoff without deleting them."""
+    cutoff = _gone_retention_cutoff(now, retention_days)
+    return int(
+        session.scalar(
+            select(func.count())
+            .select_from(SourceListing)
+            .where(
+                SourceListing.is_gone.is_(True),
+                SourceListing.gone_at.is_not(None),
+                SourceListing.gone_at <= cutoff,
+            )
+        )
+        or 0
+    )
+
+
+def purge_expired_gone_listings(
+    session: Session,
+    *,
+    now: datetime | None = None,
+    retention_days: int = 90,
+) -> int:
+    """Delete Gone source listings past retention; FK cascades remove Inbox/Evidence."""
+    cutoff = _gone_retention_cutoff(now, retention_days)
+    deleted_ids = session.scalars(
+        delete(SourceListing)
+        .where(
+            SourceListing.is_gone.is_(True),
+            SourceListing.gone_at.is_not(None),
+            SourceListing.gone_at <= cutoff,
+        )
+        .returning(SourceListing.id)
+    ).all()
+    return len(deleted_ids)

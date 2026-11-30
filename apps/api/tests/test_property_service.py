@@ -632,10 +632,10 @@ def _find(db, world, ctx=None, **filters):
         ({"is_divided": False}, {"villa"}),  # unknown (NULL) is neither
         ({"max_dang": 5}, {"villa"}),
         ({"min_dang": 3, "max_dang": 3}, {"villa"}),
-        (
-            {"min_dang": 6},
-            {"flat", "land", "rent_a", "rent_b", "mortgage", "presale", "tehran"},
-        ),
+        # Unknown (NULL) dang never matches a dang filter (migration 0008 removed the
+        # old "default = 6" behaviour); only files with an explicit dang can match.
+        ({"min_dang": 6}, set()),
+        ({"min_dang": 3}, {"villa"}),
         ({"occupancy": ["vacant", "tenant_occupied"]}, {"flat", "rent_a"}),
         ({"amenities_all": ["elevator", "parking"]}, {"flat"}),
         ({"amenities_all": ["elevator"]}, {"flat", "rent_a"}),

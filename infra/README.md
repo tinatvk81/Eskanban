@@ -1,39 +1,86 @@
-# infra
+# Deployment (Docker Compose)
 
-Deployment notes for Runflare (native stack, no custom Dockerfile for now).
+This repository can be run on a Linux server or locally with Docker Engine and the
+Docker Compose v2 plugin. The deployment is provider-neutral; the hosting provider
+must support running Docker Compose (or equivalent containers), persistent storage,
+and inbound HTTP(S) traffic.
 
-## Services (planned)
-| Service | Source | Start command | Port |
-|---|---|---|---|
-| web | `apps/web` | `npm run build` then `npm start` | reads `PORT` |
-| api | `apps/api` | `alembic upgrade head`, then `uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}` | reads `PORT` |
-| database | PostgreSQL (managed by Runflare) | — | — |
-| cache/queue | Redis (managed by Runflare, Phase 5) | — | — |
+## Services
 
-## Environment variables
-| Service | Variable | Example / meaning |
-|---|---|---|
-| web | `API_URL` | `https://api-staging.example.com` — read only on the web server; the browser never calls the API |
-| web | `COOKIE_SECURE` | leave unset on https; `false` only to test over plain http |
-| api | `ESKANBAN_ENV` | `staging` or `production` (production hides `/docs`) |
-| api | `ESKANBAN_DATABASE_URL` | the PostgreSQL URL from the Runflare panel (`postgres://…` is accepted as-is) |
-| api | `ESKANBAN_CORS_ORIGINS` | not needed for the web app any more (it calls the API server-to-server); keep the default |
+| Service | Image / build | Internal port | Notes |
+|---|---|---:|---|
+| `web` | `apps/web/Dockerfile` | 3000 | Next.js standalone production server; the only published application port |
+| `api` | `apps/api/Dockerfile` | 8000 | FastAPI; not published to the host; runs Alembic migrations before Uvicorn |
+| `db` | `postgres:16-bookworm` | 5432 | PostgreSQL with a named persistent volume |
 
-`API_URL` is read when the web server runs, so changing it needs a restart, not a rebuild.
+The web container calls the API over the private Compose network using `API_URL=http://api:8000`.
+The API and database are not directly exposed to the public internet. The database volume
+survives container recreation; it is not a substitute for off-server backups.
 
-## First deployment checklist
-1. Create the PostgreSQL service; copy its URL into `ESKANBAN_DATABASE_URL` on the api service.
-2. Deploy the api, run `alembic upgrade head` once (a deploy hook or the platform's shell), check `GET /api/v1/health/ready`.
-3. Create the first agency on the server: `python -m app.cli create-agency …` (see `apps/api/README.md`).
-4. Deploy the web with `API_URL` pointing at the api; open `/fa/login`.
-5. Staging pages already send `noindex`; still do not publish the staging address.
+## Local smoke test
 
-## To verify in the Runflare panel (not confirmed yet)
-- [ ] How a service is pointed at a sub-folder of a monorepo (`apps/web`, `apps/api`), via GitHub auto-deploy or `runflare deploy`.
-- [ ] Where build and start commands are configured for Python and Next.js services, and how to run the one-off migration command.
-- [ ] Which Python and Node versions the platform uses (api needs Python >= 3.11, web needs Node >= 20.9).
-- [ ] Whether the web service can reach the api over the platform's private network or only its public URL.
-- [ ] Which proxy headers carry the real client IP (for per-IP rate limiting later).
-- [ ] Free-plan limits: development/testing only; use a paid plan with backups for real agency data.
-- [ ] Whether Playwright browsers can run on the platform (Phase 5; may require Docker).
-Record the answers here and update docs/context/project-context.md or docs/roadmap.md when they affect project direction.
+From the repository root:
+
+```bash
+cp .env.example .env
+# Generate a URL-safe password and put it in POSTGRES_PASSWORD in .env:
+openssl rand -hex 32
+
+docker compose config --quiet
+docker compose build
+docker compose up -d
+docker compose ps
+curl -fsS http://localhost:3000/
+docker compose exec api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready').read().decode())"
+```
+
+Expected checks: `web` and `api` become healthy, the web page responds, and the API
+readiness endpoint returns `{"status":"ready","database":"ok"}`.
+
+Useful commands:
+
+```bash
+docker compose logs -f --tail=100
+docker compose logs -f api
+docker compose restart web
+docker compose down                 # keeps the named database volume
+docker compose down -v              # DESTRUCTIVE: deletes the database volume
+```
+
+Do not run `docker compose down -v` on a server with real data.
+
+## First-time setup
+
+1. Copy `.env.example` to `.env`; set a strong, URL-safe `POSTGRES_PASSWORD`.
+2. Start the stack with `docker compose up -d --build`.
+3. Wait for `api` and `web` to become healthy: `docker compose ps`.
+4. Create the first agency and manager interactively (the password is prompted, not placed in shell history):
+
+   ```bash
+   docker compose exec api python -m app.cli create-agency \
+     --name "Agency Name" --slug agency-slug --plan small --seats 3 \
+     --manager-name "Manager Name" --manager-phone 09120000000
+   ```
+
+5. Open `http://localhost:3000/fa/login` locally, or the configured domain when a reverse proxy is installed.
+
+## Production requirements
+
+- Put a maintained TLS reverse proxy or the provider's HTTPS ingress in front of port 3000.
+  Do not expose port 8000 or 5432 publicly. Restrict SSH and administrative access.
+- Keep `.env` outside version control and protect it as a secret. Do not send it in support tickets.
+- Configure automated, encrypted, off-server PostgreSQL backups and periodically test restores.
+- Monitor disk space, container health, logs, database capacity, and backup success.
+- Keep `ESKANBAN_INGESTION_ENABLED=false` unless the separate source-access approval gates are satisfied.
+- The current Compose topology runs one API and one web container. A normal `docker compose up -d`
+  replacement can briefly interrupt requests; this package does **not** promise zero downtime.
+- The API entrypoint runs `alembic upgrade head` at container startup. This is suitable for the
+  current single-API-container setup. Before multiple API replicas or blue/green deployments,
+  move migrations to a single, explicit pre-deploy job and ensure migrations are backward-compatible.
+
+## Hosting-provider checks before production
+
+Confirm that the selected plan supports Docker Compose (or equivalent), persistent volumes,
+custom domains and TLS, inbound ports or an HTTPS proxy, SSH/console access, sufficient RAM/CPU,
+backups, and a way to run deployment commands. If it only supports a single container or
+restarts containers in place, the deployment and availability design must be adjusted.

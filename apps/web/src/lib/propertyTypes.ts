@@ -41,12 +41,12 @@ export type PropertyDetail = PropertyRow & {
   total_units: number | null;
   build_year: number | null;
   direction: string | null;
-  is_corner: boolean;
+  is_corner: boolean | null;
   amenities: string[];
   custom_amenities: string[];
   document_type: string | null;
   document_note: string | null;
-  ownership_dang: number;
+  ownership_dang: number | null;
   is_divided: boolean | null;
   deed_scope: string | null;
   ownership_kind: string | null;

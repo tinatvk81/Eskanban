@@ -138,19 +138,41 @@ describe("ListingsTable convert", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("submits deal_type and numeric city_id, then refreshes and closes the form", async () => {
-    fetchMock.mockResolvedValue({ ok: true, status: 201 });
+  it("searches and selects a city, then submits its internal ID", async () => {
+    const city = {
+      id: 5,
+      code: "514",
+      name: "مشهد",
+      province_id: 1,
+      province_name: "خراسان رضوی",
+    };
+    fetchMock.mockImplementation(async (url: string, options?: RequestInit) => {
+      if (String(url).startsWith("/api/geo/cities?")) {
+        return { ok: true, json: async () => [city] };
+      }
+      if (String(url) === `/api/listings/${rowId}/convert`) {
+        return { ok: true, status: 201 };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+
     const user = userEvent.setup();
     const row = makeRow({ deal_type: null, city_id: null });
+    const rowId = row.id;
     renderTable([row]);
+
     await user.click(screen.getByRole("button", { name: l.convert }));
     await user.selectOptions(screen.getByLabelText(l.dealTypeLabel), "sale");
-    await user.type(screen.getByLabelText(l.cityIdLabel), "5");
+    await user.type(screen.getByLabelText(l.cityIdLabel), "مشهد");
+    await user.click(await screen.findByRole("option", { name: /مشهد/ }));
     await user.click(screen.getByRole("button", { name: l.convertConfirm }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    expect(fetchMock.mock.calls[0][0]).toBe(`/api/listings/${row.id}/convert`);
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ deal_type: "sale", city_id: 5 });
+    const convertCall = fetchMock.mock.calls.find(
+      ([url]) => url === `/api/listings/${row.id}/convert`,
+    );
+    expect(convertCall).toBeTruthy();
+    expect(JSON.parse(convertCall![1].body)).toEqual({ deal_type: "sale", city_id: 5 });
     expect(screen.queryByLabelText(l.dealTypeLabel)).toBeNull();
   });
 
