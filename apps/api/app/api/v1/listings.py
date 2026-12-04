@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_context, get_data_db, require_manager
 from app.core.errors import Forbidden, UserNotFound
-from app.db.models import Role, User
+from app.db.models import City, Role, User
 from app.domain.sources import SOURCES
 from app.domain.vocab import DEAL_TYPES, PROPERTY_TYPES, keys
 from app.schemas.listings import (
@@ -18,6 +18,8 @@ from app.schemas.listings import (
     ListingEventOut,
     ListingOut,
     ListingPage,
+    NeighborhoodPreferencePage,
+    NeighborhoodPreferenceReplaceIn,
 )
 from app.schemas.properties import PropertyFields
 from app.services import listings as svc
@@ -119,6 +121,67 @@ def list_collected_sources(ctx: AuthContext = Depends(get_context)):
     ]
 
 
+@router.get("/collected/districts", response_model=list[str])
+def collected_districts(
+    city_id: int = Query(ge=1),
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    if db.get(City, city_id) is None:
+        return []
+    return svc.list_collected_districts(db, city_id)
+
+
+@router.get(
+    "/neighborhood-preferences",
+    response_model=NeighborhoodPreferencePage,
+)
+def get_neighborhood_preferences(
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    rows = svc.list_neighborhood_preferences(db, ctx)
+    return {
+        "items": [
+            {
+                "city_id": preference.city_id,
+                "city_name": city_name,
+                "district": preference.district,
+                "mode": preference.mode,
+            }
+            for preference, city_name in rows
+        ]
+    }
+
+
+@router.put(
+    "/neighborhood-preferences",
+    response_model=NeighborhoodPreferencePage,
+)
+def put_neighborhood_preferences(
+    body: NeighborhoodPreferenceReplaceIn,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    rows = svc.replace_neighborhood_preferences(
+        db,
+        ctx,
+        [item.model_dump() for item in body.items],
+    )
+    db.commit()
+    return {
+        "items": [
+            {
+                "city_id": preference.city_id,
+                "city_name": city_name,
+                "district": preference.district,
+                "mode": preference.mode,
+            }
+            for preference, city_name in rows
+        ]
+    }
+
+
 @router.get("/collected", response_model=CollectedListingPage)
 def list_collected(
     source: str | None = Query(default=None, pattern=SOURCE_PATTERN),
@@ -135,7 +198,7 @@ def list_collected(
     rows, total = svc.list_collected_listings(
         db, source, page, page_size, seller_type=seller_type,
         posted_after=posted_after, city_id=city_id, deal_type=deal_type,
-        property_type=property_type,
+        property_type=property_type, actor=ctx,
     )
     items = []
     for listing, inbox in rows:

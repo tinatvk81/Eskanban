@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -172,3 +173,25 @@ class CollectedListingPage(BaseModel):
     page: int
     page_size: int
     total_pages: int
+
+
+
+class NeighborhoodPreferenceIn(BaseModel):
+    city_id: int = Field(ge=1)
+    district: str = Field(min_length=1, max_length=80)
+    mode: Literal["include", "exclude"]
+
+
+class NeighborhoodPreferenceReplaceIn(BaseModel):
+    items: list[NeighborhoodPreferenceIn] = Field(default_factory=list, max_length=500)
+
+
+class NeighborhoodPreferenceOut(BaseModel):
+    city_id: int
+    city_name: str
+    district: str
+    mode: Literal["include", "exclude"]
+
+
+class NeighborhoodPreferencePage(BaseModel):
+    items: list[NeighborhoodPreferenceOut]

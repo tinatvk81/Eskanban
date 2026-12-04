@@ -2,15 +2,38 @@ import uuid
 from datetime import date
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, exists, func, select
 from sqlalchemy.orm import Session, aliased
 
 from app.core.errors import Forbidden, InvalidInput, ListingNotFound, UserNotFound
-from app.db.models import ListingInbox, ListingInboxEvent, Role, SourceListing, User
+from app.core.text import normalize_text
+from app.db.models import (
+    City,
+    ListingInbox,
+    ListingInboxEvent,
+    NeighborhoodPreference,
+    Role,
+    SourceListing,
+    User,
+)
 from app.domain import sources as source_registry
 from app.domain.listing_urls import external_id_from_url
 from app.services.auth import AuthContext
 from app.services.properties import create_property
+
+
+def _normalized_district_expression(column):
+    """Normalize district text consistently on both sides of SQL comparisons."""
+    expression = func.lower(func.trim(column))
+    expression = func.translate(
+        expression,
+        "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
+        "01234567890123456789",
+    )
+    for old, new in (("\u200c", " "), ("ي", "ی"), ("ك", "ک")):
+        expression = func.replace(expression, old, new)
+    return func.regexp_replace(expression, r"\s+", " ", "g")
+
 
 
 def _require_listing_access(inbox: ListingInbox, actor: AuthContext) -> None:
@@ -289,6 +312,7 @@ def list_collected_listings(
     city_id: int | None = None,
     deal_type: str | None = None,
     property_type: str | None = None,
+    actor: AuthContext | None = None,
 ):
     """List globally collected ads with composable filters.
 
@@ -324,6 +348,48 @@ def list_collected_listings(
     if property_type:
         predicates.append(
             SourceListing.property_types.contains([property_type])
+        )
+
+    # Preferences belong to the authenticated user, not the agency as a whole.
+    # An include rule is activated independently for each city.
+    if actor is not None:
+        district_expr = _normalized_district_expression(SourceListing.district)
+        preference_district_expr = _normalized_district_expression(
+            NeighborhoodPreference.district
+        )
+
+        preference_base = (
+            NeighborhoodPreference.agency_id == actor.agency_id,
+            NeighborhoodPreference.user_id == actor.user_id,
+            NeighborhoodPreference.city_id == SourceListing.city_id,
+        )
+
+        has_include_for_city = exists(
+            select(1).where(
+                *preference_base,
+                NeighborhoodPreference.mode == "include",
+            )
+        )
+
+        matches_include = exists(
+            select(1).where(
+                *preference_base,
+                NeighborhoodPreference.mode == "include",
+                preference_district_expr == district_expr,
+            )
+        )
+
+        matches_exclude = exists(
+            select(1).where(
+                *preference_base,
+                NeighborhoodPreference.mode == "exclude",
+                preference_district_expr == district_expr,
+            )
+        )
+
+        # Exclude wins. If the city has include rules, a listing must match one.
+        predicates.append(
+            ~matches_exclude & (~has_include_for_city | matches_include)
         )
 
     if predicates:
@@ -367,3 +433,104 @@ def adopt_collected_listing(
         _require_listing_access(inbox, actor)
     return inbox, listing
 
+
+
+
+def list_collected_districts(session: Session, city_id: int) -> list[str]:
+    """Return distinct non-empty districts observed in collected source listings."""
+    rows = session.scalars(
+        select(func.trim(SourceListing.district))
+        .where(
+            SourceListing.city_id == city_id,
+            SourceListing.district.is_not(None),
+            func.trim(SourceListing.district) != "",
+        )
+        .distinct()
+        .order_by(func.trim(SourceListing.district))
+    ).all()
+
+    # Avoid showing visually equivalent district names more than once.
+    unique: dict[str, str] = {}
+    for district in rows:
+        key = normalize_text(district)
+        if key:
+            unique.setdefault(key, district)
+    return list(unique.values())
+
+
+def list_neighborhood_preferences(
+    session: Session, actor: AuthContext
+):
+    """Return only the current user's preferences within their agency."""
+    return session.execute(
+        select(NeighborhoodPreference, City.name)
+        .join(City, City.id == NeighborhoodPreference.city_id)
+        .where(
+            NeighborhoodPreference.agency_id == actor.agency_id,
+            NeighborhoodPreference.user_id == actor.user_id,
+        )
+        .order_by(
+            City.name,
+            NeighborhoodPreference.district,
+            NeighborhoodPreference.mode,
+        )
+    ).all()
+
+
+def replace_neighborhood_preferences(
+    session: Session,
+    actor: AuthContext,
+    items: list[dict[str, Any]],
+):
+    """Replace the current user's complete preference set."""
+    cleaned: list[dict[str, Any]] = []
+    seen: set[tuple[int, str]] = set()
+
+    for item in items:
+        city_id = item["city_id"]
+        district = " ".join(item["district"].split())
+        district = district[:80]
+        mode = item["mode"]
+
+        if not district:
+            raise InvalidInput("district cannot be empty")
+
+        if mode not in ("include", "exclude"):
+            raise InvalidInput("invalid neighborhood preference mode")
+
+        if session.get(City, city_id) is None:
+            raise InvalidInput("city not found")
+
+        key = (city_id, normalize_text(district))
+        if key in seen:
+            raise InvalidInput(
+                "a district cannot be both included and excluded or repeated"
+            )
+        seen.add(key)
+        cleaned.append({
+            "city_id": city_id,
+            "district": district,
+            "mode": mode,
+        })
+
+    session.execute(
+        delete(NeighborhoodPreference).where(
+            NeighborhoodPreference.agency_id == actor.agency_id,
+            NeighborhoodPreference.user_id == actor.user_id,
+        )
+    )
+
+    rows = [
+        NeighborhoodPreference(
+            agency_id=actor.agency_id,
+            user_id=actor.user_id,
+            city_id=item["city_id"],
+            district=item["district"],
+            mode=item["mode"],
+        )
+        for item in cleaned
+    ]
+    session.add_all(rows)
+    session.flush()
+
+    return list_neighborhood_preferences(session, actor)

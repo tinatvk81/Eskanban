@@ -27,6 +27,7 @@ export function Topbar({
   const filesHref = `/${locale}/files`;
   const listingsHref = `/${locale}/listings`;
   const usersHref = `/${locale}/users`;
+  const neighborhoodsHref = `/${locale}/neighborhoods`;
   const collectedHref = `/${locale}/listings/collected`;
 
   return (
@@ -65,9 +66,13 @@ export function Topbar({
               >
                 {t.navigation.members}
               </Link>
-              <span className="app-sidebar__link is-disabled" aria-disabled="true">
+              <Link
+                href={neighborhoodsHref}
+                className="app-sidebar__link"
+                aria-current={path.startsWith("/neighborhoods") ? "page" : undefined}
+              >
                 {t.navigation.neighborhoods}
-              </span>
+              </Link>
             </section>
 
             <section className="app-sidebar__section">

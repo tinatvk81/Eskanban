@@ -8,6 +8,7 @@ from app.db.models.listing import (
     SourceListing,
     SourceListingFieldEvidence,
 )
+from app.db.models.neighborhood_preference import NeighborhoodPreference
 from app.db.models.mixins import IdMixin, TenantMixin, TimestampMixin
 from app.db.models.property import Property, PropertyFavorite, PropertyHistory
 from app.db.models.user import Role, User
@@ -19,6 +20,7 @@ __all__ = [
     "IdMixin",
     "ListingInbox",
     "ListingInboxEvent",
+    "NeighborhoodPreference",
     "Plan",
     "Property",
     "PropertyFavorite",
