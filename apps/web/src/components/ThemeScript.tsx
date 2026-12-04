@@ -2,6 +2,8 @@
  * Runs before first paint to apply the saved theme (or the OS preference),
  * which prevents a light/dark flash. Content is a static string we control.
  */
+import Script from "next/script";
+
 const script = `
 (function () {
   try {
@@ -17,5 +19,9 @@ const script = `
 `;
 
 export function ThemeScript() {
-  return <script dangerouslySetInnerHTML={{ __html: script }} />;
+  return (
+    <Script id="theme-script" strategy="beforeInteractive">
+      {script}
+    </Script>
+  );
 }

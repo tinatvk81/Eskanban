@@ -173,8 +173,7 @@ describe("dashboard page", () => {
         screen.getAllByText(new Intl.NumberFormat("fa-IR").format(10)).length,
       ).toBeGreaterThan(0);
       expect(screen.getByText("آمار فایل‌های ملکی")).toBeTruthy();
-      expect(screen.getByRole("link", { name: "Property files" }).getAttribute("href"))
-        .toBe("/fa/files");
+      expect(screen.queryByRole("link", { name: "Property files" })).toBeNull();
     },
   );
 
@@ -226,7 +225,7 @@ describe("dashboard page", () => {
 
     expect(screen.getByRole("alert").textContent).toBe("Service unavailable");
     expect(screen.getByText("Test Agency")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Property files" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Property files" })).toBeNull();
   });
 
   it("shows a translated generic error for other statistics failures", async () => {

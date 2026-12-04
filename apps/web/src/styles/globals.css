@@ -1,3 +1,4 @@
+/* Existing styles above are preserved. App shell styles are appended below. */
 @import "./tokens.css";
 
 *,
@@ -419,5 +420,174 @@ a {
 
   .dashboard-stat-card h3 {
     font-size: 0.85rem;
+  }
+}
+
+/* ---------- Application shell ---------- */
+.app-sidebar {
+  position: fixed;
+  z-index: 20;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  width: 264px;
+  padding: 1.5rem 1rem;
+  overflow-y: auto;
+  background: #12382f;
+  color: #f5f7f4;
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.app-sidebar__brand {
+  display: block;
+  margin: 0.25rem 0 2rem;
+  padding: 0.25rem 0.75rem;
+  color: #f5d47a;
+  font-size: 1.45rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.app-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.app-sidebar__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.app-sidebar__section h2 {
+  margin: 0 0 0.35rem;
+  padding-inline: 0.75rem;
+  color: #b7c9c1;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.app-sidebar__link,
+.app-sidebar__sublink {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9px;
+  color: #f5f7f4;
+  font-size: 0.92rem;
+  text-decoration: none;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.app-sidebar__link:hover,
+.app-sidebar__sublink:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+.app-sidebar__link[aria-current="page"] {
+  background: #daa520;
+  color: #17231d;
+  font-weight: 800;
+}
+
+.app-sidebar__subnav {
+  display: flex;
+  flex-direction: column;
+  margin-inline-start: 0.75rem;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.app-sidebar__sublink {
+  min-height: 38px;
+  padding-block: 0.35rem;
+  color: #d7e1dc;
+  font-size: 0.86rem;
+}
+
+.app-sidebar .is-disabled {
+  color: #a9bbb3;
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.app-sidebar .is-disabled:hover {
+  background: transparent;
+}
+
+body:has(.app-sidebar) .container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1.5rem clamp(1rem, 3vw, 2.5rem);
+  padding-inline-start: calc(264px + clamp(1.5rem, 4vw, 3rem));
+}
+
+body:has(.app-sidebar) .topbar {
+  min-height: 56px;
+  margin-block-end: 2rem;
+}
+
+body:has(.app-sidebar) .topbar .actions {
+  margin-inline-start: auto;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+body:has(.app-sidebar) .topbar .actions > * {
+  min-height: 44px;
+}
+
+@media (max-width: 760px) {
+  .app-sidebar {
+    position: static;
+    width: auto;
+    max-height: none;
+    padding: 0.75rem 1rem;
+    border-inline-end: 0;
+    border-block-end: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .app-sidebar__brand {
+    margin: 0.25rem 0 0.75rem;
+  }
+
+  .app-sidebar__nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .app-sidebar__section {
+    min-width: 0;
+  }
+
+  .app-sidebar__link,
+  .app-sidebar__sublink {
+    min-height: 40px;
+    padding-inline: 0.55rem;
+    font-size: 0.85rem;
+  }
+
+  .app-sidebar__subnav {
+    margin-inline-start: 0.25rem;
+  }
+
+  body:has(.app-sidebar) .container {
+    padding: 1rem;
+  }
+
+  body:has(.app-sidebar) .topbar {
+    margin-block-end: 1.5rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-sidebar__nav {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

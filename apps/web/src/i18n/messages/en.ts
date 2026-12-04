@@ -3,6 +3,21 @@ import type { Messages } from "./types";
 export const en: Messages = {
   brand: "Eskanban",
   tagline: "Smart property file management",
+  navigation: {
+    main: "Main navigation",
+    dashboard: "Dashboard",
+    files: "Property files",
+    listings: "Listings",
+    members: "Agency members",
+    neighborhoods: "Neighborhood preferences",
+    overviewSection: "Overview",
+    propertySection: "Property management",
+    listingsSection: "Listing management",
+    settingsSection: "Settings",
+    agencySettings: "Agency settings",
+    accountSettings: "Account settings",
+    regionalSettings: "Language & regional settings",
+  },
   status: {
     title: "System status",
     web: "Website",

@@ -4,6 +4,21 @@ import type { Messages } from "./types";
 export const fa: Messages = {
   brand: "اسکان‌بان",
   tagline: "مدیریت هوشمند فایل‌های ملکی",
+  navigation: {
+    main: "منوی اصلی",
+    dashboard: "داشبورد",
+    files: "فایل‌های ملکی",
+    listings: "آگهی‌ها",
+    members: "اعضای آژانس",
+    neighborhoods: "محدوده‌های محله‌ای",
+    overviewSection: "نمای کلی",
+    propertySection: "مدیریت املاک",
+    listingsSection: "مدیریت آگهی‌ها",
+    settingsSection: "تنظیمات",
+    agencySettings: "تنظیمات آژانس",
+    accountSettings: "تنظیمات حساب کاربری",
+    regionalSettings: "زبان و تنظیمات منطقه‌ای",
+  },
   status: {
     title: "وضعیت سیستم",
     web: "وب‌سایت",

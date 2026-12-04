@@ -18,7 +18,7 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
 
   return (
     <main className="container">
-      <Topbar locale={locale} t={t} path="/login" />
+      <Topbar locale={locale} t={t} path="/login" showNav={false} />
       <LoginForm locale={locale} t={t} />
     </main>
   );

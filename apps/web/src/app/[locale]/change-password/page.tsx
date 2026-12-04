@@ -16,7 +16,7 @@ export default async function ChangePasswordPage({ params }: { params: Promise<{
 
   return (
     <main className="container">
-      <Topbar locale={locale} t={t} path="/change-password">
+      <Topbar locale={locale} t={t} path="/change-password" showNav={false}>
         {current.status === "ok" && <LogoutButton locale={locale} label={t.auth.logout} />}
       </Topbar>
       {current.status === "unavailable" ? (

@@ -1,6 +1,21 @@
 export type Messages = {
   brand: string;
   tagline: string;
+  navigation: {
+    main: string;
+    dashboard: string;
+    files: string;
+    listings: string;
+    members: string;
+    neighborhoods: string;
+    overviewSection: string;
+    propertySection: string;
+    listingsSection: string;
+    settingsSection: string;
+    agencySettings: string;
+    accountSettings: string;
+    regionalSettings: string;
+  };
   status: {
     title: string;
     web: string;

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LogoutButton } from "@/components/LogoutButton";
 import { Topbar } from "@/components/Topbar";
@@ -138,9 +137,6 @@ export default async function DashboardPage({
         )}
       </section>
 
-      <p className="dashboard-files-link">
-        <Link href={`/${locale}/files`}>{t.files.title}</Link>
-      </p>
 
       <p className="phase">{t.dashboard.comingSoon}</p>
     </main>
