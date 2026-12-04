@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from uuid import uuid4
 
+from app.db.models import Role
 from app.services import listings as service
 
 
@@ -13,6 +14,7 @@ def test_conversion_prefills_all_extracted_property_fields_and_respects_explicit
         source_listing_id=listing_id,
         status="new",
         converted_property_id=None,
+        assigned_user_id=uuid4(),
     )
     listing = SimpleNamespace(
         id=listing_id,
@@ -62,14 +64,15 @@ def test_conversion_prefills_all_extracted_property_fields_and_respects_explicit
     captured = {}
     prop = SimpleNamespace(id=property_id, source=None, source_url=None)
 
-    def fake_create_property(_session, _actor, values):
+    def fake_create_property(_session, _actor, values, *, owner_user_id=None):
         captured.update(values)
+        captured["owner_user_id"] = owner_user_id
         return prop
 
     monkeypatch.setattr(service, "create_property", fake_create_property)
     result = service.convert_listing(
         session,
-        actor=object(),
+        actor=SimpleNamespace(role=Role.ADVISOR, user_id=inbox.assigned_user_id),
         listing_inbox_id=uuid4(),
         property_values={"city_id": 515, "deal_type": "presale"},
     )
@@ -82,6 +85,7 @@ def test_conversion_prefills_all_extracted_property_fields_and_respects_explicit
     assert captured["price_total"] == 12_000_000_000
     assert captured["city_id"] == 515
     assert captured["deal_type"] == "presale"
+    assert captured["owner_user_id"] == inbox.assigned_user_id
     assert "is_corner" not in captured
     assert "ownership_dang" not in captured
     assert prop.source == "sheypoor"

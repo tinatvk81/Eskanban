@@ -51,6 +51,8 @@ export type ListingRow = {
   is_gone: boolean;
   status: ListingStatus;
   converted_property_id: string | null;
+  assigned_user_id: string;
+  assigned_user_name: string;
 };
 
 export type ListingPage = {
@@ -60,3 +62,5 @@ export type ListingPage = {
   page_size: number;
   total_pages: number;
 };
+
+export type ListingUserOption = { id: string; full_name: string; role: "manager" | "advisor"; is_active: boolean };

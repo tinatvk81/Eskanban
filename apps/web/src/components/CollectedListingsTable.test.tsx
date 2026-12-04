@@ -45,6 +45,8 @@ function makeRow(over: Partial<CollectedListingRow> = {}): CollectedListingRow {
     is_gone: false,
     status: null,
     converted_property_id: null,
+    assigned_user_id: null,
+    assigned_user_name: null,
     ...over,
   } as unknown as CollectedListingRow;
 }

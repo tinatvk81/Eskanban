@@ -66,7 +66,7 @@ def _assert_matches(row: SourceListing, expected: NormalizedListing) -> None:
 
 
 def _make_agency(session):
-    agency, _manager = create_agency(
+    agency, manager = create_agency(
         session,
         name="S23 Agency",
         slug="s23-agency",
@@ -76,7 +76,7 @@ def _make_agency(session):
         manager_name="Test Manager",
         manager_password=PASSWORD,
     )
-    return agency
+    return agency, manager
 
 
 def test_first_run_stores_fixture_exactly_as_mapped(ingestion_clean, system):
@@ -150,13 +150,18 @@ def test_gone_listing_returns_through_full_cycle(ingestion_clean, system):
 
 
 def test_existing_inbox_rows_survive_and_none_are_created(ingestion_clean, system):
-    agency = _make_agency(system)
+    agency, manager = _make_agency(system)
     raw = load_raw()
     run_cycle(system, FakeConnector([raw]), now=T1)
     assert _count(system, ListingInbox) == 0  # ingestion alone never creates inbox rows
 
     listing = _get(system)
-    system.add(ListingInbox(agency_id=agency.id, source_listing_id=listing.id, status="converted"))
+    system.add(ListingInbox(
+        agency_id=agency.id,
+        source_listing_id=listing.id,
+        status="converted",
+        assigned_user_id=manager.id,
+    ))
     system.flush()
 
     changed = {**raw, "title": "عنوان جدید"}

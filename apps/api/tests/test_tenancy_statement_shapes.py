@@ -6,10 +6,21 @@ in UNSAFE_SHAPES (strict xfail): never write it, and if SQLAlchemy ever starts s
 test fails and tells us to move it to SAFE_SHAPES.
 """
 
+import uuid
+
 import pytest
 from sqlalchemy import exists, func, select
 
-from app.db.models import Property, PropertyFavorite, PropertyHistory, Role, User
+from app.db.models import (
+    ListingInbox,
+    ListingInboxEvent,
+    Property,
+    PropertyFavorite,
+    PropertyHistory,
+    Role,
+    SourceListing,
+    User,
+)
 from app.db.session import tenant_session
 from app.services import properties as svc
 from tests.conftest import make_ctx, prop_values
@@ -23,6 +34,28 @@ def two_agencies(db, make_agency, city_ids):
     with tenant_session(owner["agency_id"], engine=db) as s:
         prop = svc.create_property(s, ctx, prop_values(city_ids["mashhad"]))
         svc.toggle_favorite(s, ctx, prop.id)
+        source_key = uuid.uuid4().hex
+        source = SourceListing(
+            source="divar",
+            external_id=source_key,
+            url=f"https://divar.ir/v/{source_key}",
+        )
+        s.add(source)
+        s.flush()
+        inbox = ListingInbox(
+            source_listing_id=source.id,
+            status="dismissed",
+            assigned_user_id=owner["manager_id"],
+        )
+        s.add(inbox)
+        s.flush()
+        s.add(ListingInboxEvent(
+            listing_inbox_id=inbox.id,
+            event_type="rejected",
+            actor_user_id=owner["manager_id"],
+            assigned_user_id=owner["manager_id"],
+            reason="not suitable",
+        ))
         s.commit()
     return {"outsider": outsider["agency_id"], "owner": owner["agency_id"], "prop": prop.id}
 
@@ -43,6 +76,8 @@ SAFE_SHAPES = {
     "join": lambda: select(Property.id).join(User, User.id == Property.owner_user_id),
     "history": lambda: select(PropertyHistory.id),
     "favorites": lambda: select(PropertyFavorite.property_id),
+    "listing inbox": lambda: select(ListingInbox.id),
+    "listing inbox events": lambda: select(ListingInboxEvent.id),
     "max aggregate": lambda: select(func.max(Property.created_at)),
 }
 

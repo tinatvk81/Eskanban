@@ -8,12 +8,14 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     Numeric,
     String,
     Text,
     Uuid,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -145,11 +147,19 @@ class SourceListingFieldEvidence(IdMixin, Base):
 
 
 class ListingInbox(IdMixin, TenantMixin, Base):
-    """Per-agency state on a SourceListing: new / dismissed / converted."""
+    """Per-agency state on a SourceListing, assigned to one agency user."""
 
     __tablename__ = "listing_inbox"
     __table_args__ = (
         Index("ix_listing_inbox_agency_source", "agency_id", "source_listing_id", unique=True),
+        Index("ix_listing_inbox_agency_assigned_status", "agency_id", "assigned_user_id", "status"),
+        UniqueConstraint("agency_id", "id", name="uq_listing_inbox_agency_id_id"),
+        ForeignKeyConstraint(
+            ["agency_id", "assigned_user_id"],
+            ["users.agency_id", "users.id"],
+            ondelete="RESTRICT",
+            name="fk_listing_inbox_agency_assigned_user",
+        ),
     )
 
     source_listing_id: Mapped[uuid.UUID] = mapped_column(
@@ -159,6 +169,61 @@ class ListingInbox(IdMixin, TenantMixin, Base):
     converted_property_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("properties.id", ondelete="SET NULL")
     )
+    assigned_user_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class ListingInboxEvent(IdMixin, TenantMixin, Base):
+    """Append-only assignment and rejection audit trail for one agency inbox row."""
+
+    __tablename__ = "listing_inbox_events"
+    __table_args__ = (
+        Index("ix_listing_inbox_events_inbox_created", "listing_inbox_id", "created_at"),
+        CheckConstraint(
+            "event_type IN ('rejected', 'assigned')",
+            name="event_type_valid",
+        ),
+        CheckConstraint(
+            "(event_type = 'rejected' AND reason IS NOT NULL AND length(trim(reason)) > 0 "
+            "AND previous_assigned_user_id IS NULL AND assigned_user_id IS NOT NULL) "
+            "OR (event_type = 'assigned' AND reason IS NULL "
+            "AND previous_assigned_user_id IS NOT NULL AND assigned_user_id IS NOT NULL)",
+            name="event_payload_valid",
+        ),
+        ForeignKeyConstraint(
+            ["agency_id", "listing_inbox_id"],
+            ["listing_inbox.agency_id", "listing_inbox.id"],
+            ondelete="CASCADE",
+            name="fk_listing_inbox_events_agency_inbox",
+        ),
+        ForeignKeyConstraint(
+            ["agency_id", "actor_user_id"],
+            ["users.agency_id", "users.id"],
+            ondelete="RESTRICT",
+            name="fk_listing_inbox_events_agency_actor",
+        ),
+        ForeignKeyConstraint(
+            ["agency_id", "previous_assigned_user_id"],
+            ["users.agency_id", "users.id"],
+            ondelete="RESTRICT",
+            name="fk_listing_inbox_events_agency_previous_assignee",
+        ),
+        ForeignKeyConstraint(
+            ["agency_id", "assigned_user_id"],
+            ["users.agency_id", "users.id"],
+            ondelete="RESTRICT",
+            name="fk_listing_inbox_events_agency_assignee",
+        ),
+    )
+
+    listing_inbox_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    actor_user_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    previous_assigned_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
+    assigned_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

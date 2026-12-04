@@ -30,7 +30,11 @@ def test_other_agency_cannot_dismiss(client, make_agency, city_ids):
     tok_b = login(client, b["phone"])
     item = _add(client, tok_a, "https://divar.ir/v/iso-dismiss")
 
-    res = client.post(f"{BASE}/{item['id']}/dismiss", headers=auth(tok_b))
+    res = client.post(
+        f"{BASE}/{item['id']}/dismiss",
+        headers=auth(tok_b),
+        json={"reason": "not mine"},
+    )
     assert res.status_code == 404, res.text
 
     assert _only_item(client, tok_a)["status"] == "new"  # A's state untouched
@@ -60,7 +64,9 @@ def test_unknown_listing_id_is_404(client, make_agency, city_ids):
     token = login(client, agency["phone"])
     missing = uuid.uuid4()
 
-    assert client.post(f"{BASE}/{missing}/dismiss", headers=auth(token)).status_code == 404
+    assert client.post(
+        f"{BASE}/{missing}/dismiss", headers=auth(token), json={"reason": "missing"}
+    ).status_code == 404
     res = client.post(
         f"{BASE}/{missing}/convert",
         headers=auth(token),
@@ -82,7 +88,11 @@ def test_dismiss_changes_status_and_filter(client, make_agency, city_ids):
     token = login(client, agency["phone"])
     item = _add(client, token, "https://divar.ir/v/happy-dismiss")
 
-    res = client.post(f"{BASE}/{item['id']}/dismiss", headers=auth(token))
+    res = client.post(
+        f"{BASE}/{item['id']}/dismiss",
+        headers=auth(token),
+        json={"reason": "not suitable"},
+    )
     assert res.status_code == 200, res.text
     assert res.json()["status"] == "dismissed"
 

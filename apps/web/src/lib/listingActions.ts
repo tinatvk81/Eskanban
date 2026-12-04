@@ -29,8 +29,27 @@ export function buildListingActionRequest(
   const base = `/api/v1/listings/${id}`;
 
   switch (action) {
-    case "dismiss":
-      return { ok: true, path: `${base}/dismiss` };
+    case "dismiss": {
+      const body = isRecord(raw) ? raw : {};
+      const reason = body.reason;
+      if (typeof reason !== "string" || !reason.trim() || reason.trim().length > 1000) {
+        return invalid("invalid rejection reason");
+      }
+      return { ok: true, path: `${base}/dismiss`, body: { reason: reason.trim() } };
+    }
+
+    case "assign": {
+      const body = isRecord(raw) ? raw : {};
+      const assignedUserId = body.assigned_user_id;
+      if (typeof assignedUserId !== "string" || !isUuid(assignedUserId)) {
+        return invalid("invalid assigned_user_id");
+      }
+      return {
+        ok: true,
+        path: `${base}/assign`,
+        body: { assigned_user_id: assignedUserId },
+      };
+    }
 
     case "convert": {
       const body = isRecord(raw) ? raw : {};

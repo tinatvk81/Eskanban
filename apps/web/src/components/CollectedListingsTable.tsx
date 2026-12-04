@@ -65,6 +65,7 @@ export function CollectedListingsTable({ rows, locale, t }: Props) {
               <th scope="col">{l.columns.source}</th>
               <th scope="col">{l.columns.title}</th>
               <th scope="col">{l.columns.owner}</th>
+              <th scope="col">{c.assignee}</th>
               <th scope="col">{l.columns.price}</th>
               <th scope="col">{l.columns.status}</th>
               <th scope="col">{l.columns.actions}</th>
@@ -98,6 +99,7 @@ export function CollectedListingsTable({ rows, locale, t }: Props) {
                     <div className="files-muted">{row.owner_phone}</div>
                   ) : null}
                 </td>
+                <td data-label={c.assignee}>{row.assigned_user_name ?? "—"}</td>
                 <td data-label={l.columns.price}>
                   {row.price_total
                     ? formatToman(row.price_total, locale, t.files.units)

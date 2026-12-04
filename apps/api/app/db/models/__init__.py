@@ -3,6 +3,7 @@ from app.db.models.auth_session import AuthSession
 from app.db.models.geo import City, Province
 from app.db.models.listing import (
     ListingInbox,
+    ListingInboxEvent,
     SourceIngestionRun,
     SourceListing,
     SourceListingFieldEvidence,
@@ -17,6 +18,7 @@ __all__ = [
     "City",
     "IdMixin",
     "ListingInbox",
+    "ListingInboxEvent",
     "Plan",
     "Property",
     "PropertyFavorite",

@@ -1,7 +1,18 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, Enum, Index, Integer, String, text, true
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    text,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -16,6 +27,7 @@ class Role(enum.StrEnum):
 class User(IdMixin, TimestampMixin, TenantMixin, Base):
     __tablename__ = "users"
     __table_args__ = (
+        UniqueConstraint("agency_id", "id", name="uq_users_agency_id_id"),
         # Optional email, unique platform-wide (case-insensitive) when present.
         Index("uq_users_email_lower", text("lower(email)"), unique=True),
         CheckConstraint("role IN ('manager', 'advisor')", name="role_valid"),

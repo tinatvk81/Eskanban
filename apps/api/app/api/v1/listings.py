@@ -4,13 +4,18 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_context, get_data_db
+from app.api.deps import get_context, get_data_db, require_manager
+from app.core.errors import Forbidden, UserNotFound
+from app.db.models import Role, User
 from app.domain.sources import SOURCES
 from app.domain.vocab import DEAL_TYPES, PROPERTY_TYPES, keys
 from app.schemas.listings import (
     AddFromLinkIn,
     CollectedListingOut,
     CollectedListingPage,
+    ListingAssignmentIn,
+    ListingDismissIn,
+    ListingEventOut,
     ListingOut,
     ListingPage,
 )
@@ -25,7 +30,8 @@ DEAL_TYPE_PATTERN = "^(" + "|".join(keys(DEAL_TYPES)) + ")$"
 PROPERTY_TYPE_PATTERN = "^(" + "|".join(keys(PROPERTY_TYPES)) + ")$"
 
 
-def _to_out(inbox, listing) -> ListingOut:
+def _to_out(db: Session, inbox, listing) -> ListingOut:
+    assignee = db.get(User, inbox.assigned_user_id)
     return ListingOut(
         id=inbox.id,
         source=listing.source,
@@ -77,16 +83,30 @@ def _to_out(inbox, listing) -> ListingOut:
         is_gone=listing.is_gone,
         status=inbox.status,
         converted_property_id=inbox.converted_property_id,
+        assigned_user_id=inbox.assigned_user_id,
+        assigned_user_name=assignee.full_name if assignee else "—",
     )
 
 
-
+def _event_out(row) -> ListingEventOut:
+    event, actor, previous, assignee = row
+    return ListingEventOut(
+        id=event.id,
+        event_type=event.event_type,
+        reason=event.reason,
+        actor={"id": actor.id, "full_name": actor.full_name},
+        previous_assignee=(
+            {"id": previous.id, "full_name": previous.full_name} if previous else None
+        ),
+        assignee=(
+            {"id": assignee.id, "full_name": assignee.full_name} if assignee else None
+        ),
+        created_at=event.created_at,
+    )
 
 
 @router.get("/collected/sources")
-def list_collected_sources(
-    ctx: AuthContext = Depends(get_context),
-):
+def list_collected_sources(ctx: AuthContext = Depends(get_context)):
     """Return configured source labels, including retired sources."""
     return [
         {
@@ -102,78 +122,73 @@ def list_collected_sources(
 @router.get("/collected", response_model=CollectedListingPage)
 def list_collected(
     source: str | None = Query(default=None, pattern=SOURCE_PATTERN),
-    seller_type: str | None = Query(
-        default=None, pattern="^(private_person|agency|unknown)$"
-    ),
+    seller_type: str | None = Query(default=None, pattern="^(private_person|agency|unknown)$"),
     posted_after: date | None = Query(default=None),
     city_id: int | None = Query(default=None, ge=1),
     deal_type: str | None = Query(default=None, pattern=DEAL_TYPE_PATTERN),
-    property_type: str | None = Query(
-        default=None, pattern=PROPERTY_TYPE_PATTERN
-    ),
+    property_type: str | None = Query(default=None, pattern=PROPERTY_TYPE_PATTERN),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_data_db),
     ctx: AuthContext = Depends(get_context),
 ):
     rows, total = svc.list_collected_listings(
-        db,
-        source,
-        page,
-        page_size,
-        seller_type=seller_type,
-        posted_after=posted_after,
-        city_id=city_id,
-        deal_type=deal_type,
+        db, source, page, page_size, seller_type=seller_type,
+        posted_after=posted_after, city_id=city_id, deal_type=deal_type,
         property_type=property_type,
     )
     items = []
     for listing, inbox in rows:
         item = CollectedListingOut.model_validate(listing)
         if inbox is not None:
-            item = item.model_copy(
-                update={
-                    "status": inbox.status,
-                    "converted_property_id": inbox.converted_property_id,
-                }
-            )
+            assignee = db.get(User, inbox.assigned_user_id)
+            item = item.model_copy(update={
+                "status": inbox.status,
+                "converted_property_id": inbox.converted_property_id,
+                "assigned_user_id": inbox.assigned_user_id,
+                "assigned_user_name": assignee.full_name if assignee else None,
+            })
+        # Source records are globally discoverable, but contact details follow the
+        # same privacy rule as Property files: Manager or current assigned Advisor.
+        if ctx.role is not Role.MANAGER and (
+            inbox is None or inbox.assigned_user_id != ctx.user_id
+        ):
+            item = item.model_copy(update={"owner_name": None, "owner_phone": None})
         items.append(item)
-
     total_pages = (total + page_size - 1) // page_size if total else 0
     return CollectedListingPage(
-        items=items,
-        total=total,
-        page=page,
-        page_size=page_size,
-        total_pages=total_pages,
+        items=items, total=total, page=page, page_size=page_size, total_pages=total_pages
     )
 
 
-@router.post(
-    "/collected/{listing_id}/adopt",
-    response_model=ListingOut,
-    status_code=201,
-)
+@router.post("/collected/{listing_id}/adopt", response_model=ListingOut, status_code=201)
 def adopt_collected(
     listing_id: uuid.UUID,
     db: Session = Depends(get_data_db),
     ctx: AuthContext = Depends(get_context),
 ):
-    inbox, listing = svc.adopt_collected_listing(db, listing_id)
+    inbox, listing = svc.adopt_collected_listing(db, ctx, listing_id)
     db.commit()
-    return _to_out(inbox, listing)
+    return _to_out(db, inbox, listing)
 
 
 @router.get("", response_model=ListingPage)
 def list_listings(
-    status: str | None = Query(default=None),
+    status: str | None = Query(default=None, pattern="^(new|dismissed|converted)$"),
+    assigned_user_id: uuid.UUID | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_data_db),
     ctx: AuthContext = Depends(get_context),
 ):
-    rows, total = svc.list_listings(db, status, page, page_size)
-    items = [_to_out(inbox, listing) for inbox, listing in rows]
+    if assigned_user_id is not None and ctx.role is not Role.MANAGER:
+        raise Forbidden("only a manager can filter by assigned user")
+    if assigned_user_id is not None:
+        assignee = db.get(User, assigned_user_id)
+        if assignee is None or not assignee.is_active:
+            raise UserNotFound("user not found")
+    rows, total = svc.list_listings(db, ctx, status, page, page_size, assigned_user_id)
+    items = [_to_out(db, inbox, listing) for inbox, listing in rows]
     total_pages = (total + page_size - 1) // page_size if total else 0
     return ListingPage(
         items=items, total=total, page=page, page_size=page_size, total_pages=total_pages
@@ -188,18 +203,40 @@ def add_from_link(
 ):
     inbox, listing = svc.add_from_link(db, ctx, body.model_dump())
     db.commit()
-    return _to_out(inbox, listing)
+    return _to_out(db, inbox, listing)
 
 
 @router.post("/{listing_id}/dismiss", response_model=ListingOut)
 def dismiss(
     listing_id: uuid.UUID,
+    body: ListingDismissIn,
     db: Session = Depends(get_data_db),
     ctx: AuthContext = Depends(get_context),
 ):
-    inbox, listing = svc.dismiss_listing(db, listing_id)
+    inbox, listing = svc.dismiss_listing(db, ctx, listing_id, body.reason)
     db.commit()
-    return _to_out(inbox, listing)
+    return _to_out(db, inbox, listing)
+
+
+@router.post("/{listing_id}/assign", response_model=ListingOut)
+def assign(
+    listing_id: uuid.UUID,
+    body: ListingAssignmentIn,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(require_manager),
+):
+    inbox, listing = svc.reassign_listing(db, ctx, listing_id, body.assigned_user_id)
+    db.commit()
+    return _to_out(db, inbox, listing)
+
+
+@router.get("/{listing_id}/history", response_model=list[ListingEventOut])
+def history(
+    listing_id: uuid.UUID,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    return [_event_out(row) for row in svc.list_listing_history(db, ctx, listing_id)]
 
 
 @router.post("/{listing_id}/convert", status_code=201)

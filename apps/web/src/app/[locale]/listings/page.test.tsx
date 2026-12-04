@@ -77,6 +77,13 @@ const vocabResult = {
   data: {},
 };
 
+const FILTER_ADVISOR_ID = "223e4567-e89b-42d3-a456-426614174000";
+const usersResult = {
+  ok: true,
+  status: 200,
+  data: [{ id: FILTER_ADVISOR_ID, full_name: "Advisor A", role: "advisor", is_active: true }],
+};
+
 const ingestionResult = {
   ok: true,
   status: 200,
@@ -133,9 +140,13 @@ function signedIn(
   });
 }
 
-function renderPage(locale = "fa") {
+function renderPage(
+  locale = "fa",
+  query: { status?: string; assigned_user_id?: string } = {},
+) {
   return ListingsPage({
     params: Promise.resolve({ locale }),
+    searchParams: Promise.resolve(query),
   });
 }
 
@@ -146,9 +157,8 @@ beforeEach(() => {
   mocks.getSessionToken.mockResolvedValue("test-token");
 
   mocks.apiFetch.mockImplementation(async (path: string) => {
-    if (path.startsWith("/api/v1/listings")) {
-      return listingResult;
-    }
+    if (path === "/api/v1/users") return usersResult;
+    if (path.startsWith("/api/v1/listings")) return listingResult;
 
     if (path === "/api/v1/vocab") {
       return vocabResult;
@@ -202,8 +212,29 @@ describe("ListingsPage", () => {
     expect(screen.getByTestId("add-listing-form")).toBeTruthy();
   });
 
+
+  it("applies Manager status and responsible-user filters to the API request", async () => {
+    await renderPage("fa", { status: "dismissed", assigned_user_id: FILTER_ADVISOR_ID });
+    expect(mocks.apiFetch).toHaveBeenCalledWith(
+      `/api/v1/listings?status=dismissed&page=1&page_size=20&assigned_user_id=${FILTER_ADVISOR_ID}`,
+      { token: "test-token" },
+    );
+    expect(mocks.apiFetch).toHaveBeenCalledWith("/api/v1/users", { token: "test-token" });
+  });
+
+  it("does not request the agency user list for an Advisor", async () => {
+    signedIn("advisor");
+    await renderPage("fa", { status: "dismissed", assigned_user_id: FILTER_ADVISOR_ID });
+    expect(mocks.apiFetch).not.toHaveBeenCalledWith("/api/v1/users", { token: "test-token" });
+    expect(mocks.apiFetch).toHaveBeenCalledWith(
+      "/api/v1/listings?status=dismissed&page=1&page_size=20",
+      { token: "test-token" },
+    );
+  });
+
   it("keeps the Listings page available when ingestion returns 503", async () => {
     mocks.apiFetch.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/users") return usersResult;
       if (path.startsWith("/api/v1/listings")) return listingResult;
       if (path === "/api/v1/vocab") return vocabResult;
 
@@ -234,6 +265,7 @@ describe("ListingsPage", () => {
 
   it("redirects to login when ingestion returns 401", async () => {
     mocks.apiFetch.mockImplementation(async (path: string) => {
+      if (path === "/api/v1/users") return usersResult;
       if (path.startsWith("/api/v1/listings")) return listingResult;
       if (path === "/api/v1/vocab") return vocabResult;
 

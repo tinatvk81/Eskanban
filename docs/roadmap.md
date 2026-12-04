@@ -683,3 +683,37 @@ test and documentation criteria are verified.
 - Re-run of the backend suite on the owner's PostgreSQL 18; the CI PostgreSQL 16 parity item is unchanged.
 - Sheypoor live acceptance (S3.sheypoor): the connector is registered in code, but `sheypoor` is still `planned`, so `python -m app.cli ingest --source sheypoor` refuses to run. No live request has been made, and no scheduler is enabled for `purge-gone`.
 - S3.divar, S3.ihome, S3.kilid and S4 are not started.
+
+## F8 — Listing assignment and rejection history — implementation in review workspace
+
+**Scope:** move the agency listing inbox from a shared advisor queue to a single-responsible-user workflow while retaining one `ListingInbox` row per `(agency_id, source_listing_id)`.
+
+### Approved design decisions
+
+- `SourceListing` remains global. `ListingInbox` remains tenant-owned and unique per agency/source listing; do not create one inbox row per advisor.
+- Every inbox row has exactly one `assigned_user_id`. A new row created by **Add from link** or **Adopt collected listing** is assigned to the authenticated creator/adopter. Re-adding an existing inbox item must not silently steal its assignment. Existing rows are backfilled to an active agency Manager where possible (otherwise the earliest active agency user), so the Manager can redistribute the legacy queue.
+- Managers can see all inbox rows in their agency and reassign an unconverted listing to an active user in the same agency. Advisors can see and act only on rows currently assigned to themselves.
+- A rejection requires a non-empty reason and creates an append-only `listing_inbox_events` record with event type, reason, actor, the responsible user at rejection time and timestamp. Legacy `dismissed` rows keep their status, but their historical reason/actor/time cannot be reconstructed and are not fabricated.
+- Reassignment creates a separate append-only assignment event containing previous and new responsible users. Reassigning a dismissed listing reopens its inbox status to `new` for the new assignee; it does **not** delete or rewrite the prior rejection event.
+- Managers can view the complete event history after any reassignment. The current assignee can view that listing's history; a former assignee loses access after reassignment.
+- Converting a listing creates the Property file for the current responsible user, including when a Manager performs the conversion. A converted listing cannot be reassigned.
+- Backend authorization is authoritative. Hiding controls in the Frontend is not a security boundary.
+
+### Implementation checklist
+
+- [x] Add `listing_inbox.assigned_user_id` with a migration backfill to an active agency user.
+- [x] Add append-only `listing_inbox_events` for rejection and assignment history.
+- [x] Assign new Add-from-link and Adopt rows to the authenticated user; preserve existing assignment on duplicate add/adopt.
+- [x] Restrict Advisor list queries and item actions to the current assignee; retain Manager agency-wide visibility.
+- [x] Require a rejection reason and persist actor, reason and timestamp.
+- [x] Add Manager-only reassignment with same-agency active-user validation and status reopen while preserving history.
+- [x] Preserve the assigned advisor as Property owner when converting, including Manager-triggered conversion.
+- [x] Add history and assignment APIs plus the Frontend BFF route.
+- [x] Add Frontend responsible-user display, Manager reassignment, rejection-reason form, history view and Manager filters.
+- [x] Add Persian and English messages and assignment/rejection tests.
+- [ ] Run PostgreSQL migration and focused Backend tests in a complete Python environment.
+- [ ] Run Frontend Vitest, TypeScript typecheck and production build in an environment with `node_modules`.
+- [ ] Perform browser verification for Manager, assigned Advisor and former Advisor after reassignment.
+- [ ] Record exact test counts and deployment acceptance before closing F8.
+
+**Current verification limitation:** the uploaded review workspace does not contain `phonenumbers`, `psycopg`, or a complete Frontend `node_modules`. The focused non-database Backend tests passed (42) using a temporary `phonenumbers` import stub outside the project. PostgreSQL-backed API/migration tests could not start because `psycopg` is missing. Python `compileall`, application import and Alembic single-head graph checks pass. Changed TS/TSX files have zero TypeScript syntax diagnostics via `transpileModule`, but full `tsc --noEmit`, Vitest and Next build remain unverified because `npm ci` timed out and dependencies could not be downloaded. Do not mark F8 complete until the unchecked environment-dependent items pass.

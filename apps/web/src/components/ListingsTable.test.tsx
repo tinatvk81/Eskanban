@@ -43,14 +43,19 @@ function makeRow(over: Partial<ListingRow> = {}): ListingRow {
     is_gone: false,
     status: "new",
     converted_property_id: null,
+    assigned_user_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    assigned_user_name: "Advisor A",
     ...over,
   } as unknown as ListingRow;
 }
 
 const fetchMock = vi.fn();
 
-function renderTable(rows: ListingRow[]) {
-  return render(<ListingsTable rows={rows} vocab={vocab} locale="fa" t={t} />);
+function renderTable(
+  rows: ListingRow[],
+  options: { isManager?: boolean; users?: { id: string; full_name: string; role: "manager" | "advisor"; is_active: boolean }[] } = {},
+) {
+  return render(<ListingsTable rows={rows} vocab={vocab} locale="fa" t={t} {...options} />);
 }
 
 beforeEach(() => {
@@ -113,16 +118,23 @@ describe("ListingsTable dismiss", () => {
     fetchMock.mockResolvedValue({ ok: true, status: 200 });
     const row = makeRow();
     renderTable([row]);
-    await userEvent.setup().click(screen.getByRole("button", { name: l.dismiss }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: l.dismiss }));
+    await user.type(screen.getByLabelText(l.dismissReasonLabel), "Not suitable for this agency");
+    await user.click(screen.getByRole("button", { name: l.confirmDismiss }));
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
     expect(fetchMock.mock.calls[0][0]).toBe(`/api/listings/${row.id}/dismiss`);
     expect(fetchMock.mock.calls[0][1].method).toBe("POST");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ reason: "Not suitable for this agency" });
   });
 
   it("redirects to login on 401", async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
     renderTable([makeRow()]);
-    await userEvent.setup().click(screen.getByRole("button", { name: l.dismiss }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: l.dismiss }));
+    await user.type(screen.getByLabelText(l.dismissReasonLabel), "Reason");
+    await user.click(screen.getByRole("button", { name: l.confirmDismiss }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/fa/login"));
     expect(refresh).not.toHaveBeenCalled();
   });
@@ -199,5 +211,47 @@ describe("ListingsTable convert", () => {
     await user.click(screen.getByRole("button", { name: l.convert }));
     await user.click(screen.getByRole("button", { name: l.convertConfirm }));
     expect((await screen.findByRole("alert")).textContent).toBe(errorText(t, "unavailable"));
+  });
+});
+
+
+describe("ListingsTable assignment and history", () => {
+  it("shows a Manager assignment control and posts the selected responsible user", async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    const row = makeRow();
+    const nextUser = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const user = userEvent.setup();
+    renderTable([row], {
+      isManager: true,
+      users: [
+        { id: row.assigned_user_id, full_name: "Advisor A", role: "advisor", is_active: true },
+        { id: nextUser, full_name: "Advisor B", role: "advisor", is_active: true },
+      ],
+    });
+    await user.selectOptions(screen.getByLabelText(`${l.assignmentLabel}: ${row.title}`), nextUser);
+    await user.click(screen.getByRole("button", { name: l.assignButton }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(fetchMock.mock.calls[0][0]).toBe(`/api/listings/${row.id}/assign`);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ assigned_user_id: nextUser });
+  });
+
+  it("loads and displays rejection and reassignment history", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => [{
+        id: "event-1",
+        event_type: "rejected",
+        reason: "Price is too high",
+        actor: { id: "user-1", full_name: "Advisor A" },
+        previous_assignee: null,
+        assignee: null,
+        created_at: "2026-11-30T10:00:00Z",
+      }],
+    });
+    const user = userEvent.setup();
+    renderTable([makeRow()]);
+    await user.click(screen.getByRole("button", { name: l.showHistory }));
+    expect(await screen.findByText(/Price is too high/)).toBeTruthy();
+    expect((await screen.findAllByText("Advisor A")).length).toBeGreaterThanOrEqual(1);
   });
 });

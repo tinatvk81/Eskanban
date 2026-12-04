@@ -1,5 +1,6 @@
 import uuid
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.models import SourceListing
@@ -193,3 +194,34 @@ def test_collected_sources_endpoint_returns_registry_entries(
         item["label_fa"] and item["label_en"] and item["status"]
         for item in payload
     )
+
+
+def test_collected_contacts_are_hidden_from_unassigned_advisor_but_visible_to_manager(
+    client, db, make_agency, make_advisor, ingestion_clean
+):
+    agency = make_agency("collected-contact-privacy")
+    advisor_a = make_advisor(agency, name="Assigned advisor")
+    advisor_b = make_advisor(agency, name="Unassigned advisor")
+    manager_token = login(client, agency["phone"])
+    token_a = login(client, advisor_a["phone"])
+    token_b = login(client, advisor_b["phone"])
+    listing = create_source_listing(db)
+    # Add public contact values directly to the global source record.
+    with db.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE source_listings SET owner_name = :name, owner_phone = :phone WHERE id = :id"
+            ),
+            {"name": "Public seller", "phone": "09121112233", "id": listing.id},
+        )
+    adopted = client.post(f"{BASE}/collected/{listing.id}/adopt", headers=auth(token_a))
+    assert adopted.status_code == 201, adopted.text
+
+    unassigned = client.get(BASE + "/collected", headers=auth(token_b)).json()["items"][0]
+    assigned = client.get(BASE + "/collected", headers=auth(token_a)).json()["items"][0]
+    manager = client.get(BASE + "/collected", headers=auth(manager_token)).json()["items"][0]
+    assert unassigned["owner_name"] is None and unassigned["owner_phone"] is None
+    assert assigned["owner_name"] == "Public seller"
+    assert assigned["owner_phone"] == "09121112233"
+    assert manager["owner_name"] == "Public seller"
+    assert manager["owner_phone"] == "09121112233"

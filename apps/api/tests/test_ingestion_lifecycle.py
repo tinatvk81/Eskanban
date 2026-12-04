@@ -114,6 +114,7 @@ def test_90_day_purge_cascades_inbox_and_evidence_but_preserves_property(
             source_listing_id=listing.id,
             status="converted",
             converted_property_id=property_id,
+            assigned_user_id=agency["manager_id"],
         )
     )
     system.add(

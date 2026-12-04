@@ -7,15 +7,17 @@ import "@/styles/ingestion.css";
 import { isLocale } from "@/i18n/config";
 import { getMessages } from "@/i18n/getMessages";
 import { apiFetch } from "@/lib/api";
-import type { ListingPage } from "@/lib/listingTypes";
+import type { ListingPage, ListingUserOption } from "@/lib/listingTypes";
 import type { IngestionStatusResponse } from "@/lib/ingestionTypes";
 import type { VocabMap } from "@/lib/propertyTypes";
 import { getCurrentUser, getSessionToken } from "@/lib/session";
 
 export default async function ListingsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ status?: string; assigned_user_id?: string }>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -34,16 +36,30 @@ export default async function ListingsPage({
   if (current.data.user.must_change_password) redirect(`/${locale}/change-password`);
 
   const token = (await getSessionToken()) ?? undefined;
-
   const isManager = current.data.user.role === "manager";
-
-  const [list, vocabResult, ingestionResult] = await Promise.all([
-    apiFetch<ListingPage>("/api/v1/listings?status=new&page=1&page_size=20", { token }),
+  const query = searchParams ? await searchParams : {};
+  const statuses = ["new", "dismissed", "converted"] as const;
+  const selectedStatus = query.status && statuses.includes(query.status as (typeof statuses)[number])
+    ? query.status
+    : "new";
+  const [usersResult, vocabResult, ingestionResult] = await Promise.all([
+    isManager ? apiFetch<ListingUserOption[]>("/api/v1/users", { token }) : Promise.resolve(null),
     apiFetch<VocabMap>("/api/v1/vocab", { token }),
     isManager
       ? apiFetch<IngestionStatusResponse>("/api/v1/ingestion/status", { token })
       : Promise.resolve(null),
   ]);
+  if (usersResult && !usersResult.ok && usersResult.status === 401) redirect(`/${locale}/login`);
+  const users = usersResult?.ok ? usersResult.data.filter((user) => user.is_active) : [];
+  const selectedAssignee = isManager && users.some((user) => user.id === query.assigned_user_id)
+    ? query.assigned_user_id
+    : "";
+  const listQuery = new URLSearchParams();
+  if (selectedStatus) listQuery.set("status", selectedStatus);
+  listQuery.set("page", "1");
+  listQuery.set("page_size", "20");
+  if (selectedAssignee) listQuery.set("assigned_user_id", selectedAssignee);
+  const list = await apiFetch<ListingPage>(`/api/v1/listings?${listQuery.toString()}`, { token });
 
   if (!list.ok && list.status === 401) redirect(`/${locale}/login`);
   if (ingestionResult && !ingestionResult.ok && ingestionResult.status === 401) {
@@ -76,11 +92,32 @@ export default async function ListingsPage({
 
       <AddListingLinkForm locale={locale} t={t} />
 
+      <form method="get" className="files-grid" aria-label={l.listingFilters}>
+        <label className="files-field">
+          <span>{l.statusFilter}</span>
+          <select name="status" defaultValue={selectedStatus}>
+            <option value="new">{l.statusLabel.new}</option>
+            <option value="dismissed">{l.statusLabel.dismissed}</option>
+            <option value="converted">{l.statusLabel.converted}</option>
+          </select>
+        </label>
+        {isManager ? (
+          <label className="files-field">
+            <span>{l.assignedFilter}</span>
+            <select name="assigned_user_id" defaultValue={selectedAssignee}>
+              <option value="">{l.allAssignees}</option>
+              {users.map((user) => <option key={user.id} value={user.id}>{user.full_name}</option>)}
+            </select>
+          </label>
+        ) : null}
+        <div className="files-actions"><button type="submit" className="files-btn">{l.applyListingFilters}</button></div>
+      </form>
+
       {list.ok ? (
         list.data.items.length > 0 ? (
           <>
             <p className="files-count">{l.count.replace("{n}", String(list.data.total))}</p>
-            <ListingsTable rows={list.data.items} vocab={vocab} locale={locale} t={t} />
+            <ListingsTable rows={list.data.items} vocab={vocab} locale={locale} t={t} users={users} isManager={isManager} />
           </>
         ) : (
           <p className="files-muted">{l.empty}</p>

@@ -177,6 +177,7 @@ Choose tests based on the behavior being changed.
 | Ingestion lifecycle / Gone retention | `test_ingestion_lifecycle.py`, `test_sheypoor_ingestion_cycle.py`, `test_ingest_cli.py` |
 | Statistics | Property API/service tests and Dashboard integration tests |
 | User management | `test_users_api.py` and new Frontend tests |
+| Listing assignment / rejection history | `test_listing_assignment_history.py`, `test_listings_isolation.py`, `test_collected_listings_api.py`, `test_tenancy_statement_shapes.py`; `ListingsTable.test.tsx`, `listingActions.test.ts`, `app/api/listings/[id]/[action]/route.test.ts`, `app/api/listings/[id]/history/route.test.ts` |
 | Tenant isolation | `test_tenancy.py`, `test_security.py`, `test_tenancy_statement_shapes.py` |
 | Authentication/session | Auth API/service tests and login/logout BFF tests |
 
@@ -198,6 +199,15 @@ Owner-contact policy:
 - `owner_user_id` identifies the responsible Advisor, not the real-world property owner.
 - Backend authorization and response filtering are mandatory. Frontend hiding is not a
   security control.
+
+Listing inbox assignment policy:
+- Managers see all listing inbox rows in their agency; Advisors see only rows assigned to them.
+- An Advisor cannot reject, convert, or view the history of another Advisor's inbox row.
+- A Manager can reassign only to an active user in the same agency; cross-agency targets return not found.
+- Rejection history records the reason, actor, responsible user at that time and timestamp.
+- Reassignment records previous/new responsible users. Reopening a dismissed row must not delete its prior rejection event.
+- The same global SourceListing adopted by two agencies must retain independent inbox assignments and statuses.
+- Unassigned or other-Advisor collected listings do not expose owner contact values to an Advisor; Manager and current assignee may see them.
 
 ## 8. Integration and regression
 

@@ -10,10 +10,28 @@ describe("buildListingActionRequest", () => {
     if (!result.ok) expect(result.status).toBe(404);
   });
 
-  it("builds a dismiss request", () => {
-    const result = buildListingActionRequest(VALID_ID, "dismiss", undefined);
+  it("builds a dismiss request with a required reason", () => {
+    const result = buildListingActionRequest(VALID_ID, "dismiss", { reason: "  not suitable  " });
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.path).toBe(`/api/v1/listings/${VALID_ID}/dismiss`);
+    if (result.ok) {
+      expect(result.path).toBe(`/api/v1/listings/${VALID_ID}/dismiss`);
+      expect(result.body).toEqual({ reason: "not suitable" });
+    }
+  });
+
+  it("rejects a blank or oversized dismissal reason", () => {
+    expect(buildListingActionRequest(VALID_ID, "dismiss", { reason: "  " }).ok).toBe(false);
+    expect(buildListingActionRequest(VALID_ID, "dismiss", { reason: "x".repeat(1001) }).ok).toBe(false);
+  });
+
+  it("builds an assignment request", () => {
+    const userId = "22222222-2222-4222-8222-222222222222";
+    const result = buildListingActionRequest(VALID_ID, "assign", { assigned_user_id: userId });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.path).toBe(`/api/v1/listings/${VALID_ID}/assign`);
+      expect(result.body).toEqual({ assigned_user_id: userId });
+    }
   });
 
   it("builds a convert request with deal_type and city_id", () => {
