@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { NeighborhoodPreferences } from "@/components/NeighborhoodPreferences";
+import { AgencyNeighborhoodExclusions } from "@/components/AgencyNeighborhoodExclusions";
 import { Topbar } from "@/components/Topbar";
 import "@/styles/files.css";
 import { isLocale } from "@/i18n/config";
@@ -41,6 +42,9 @@ export default async function NeighborhoodsPage({
       <h1>{t.neighborhoodPreferences.title}</h1>
       <p className="page-intro">{t.neighborhoodPreferences.intro}</p>
       <NeighborhoodPreferences messages={t.neighborhoodPreferences} />
+      {current.data.user.role === "manager" ? (
+        <AgencyNeighborhoodExclusions messages={t.agencyNeighborhoodExclusions} />
+      ) : null}
     </main>
   );
 }

@@ -40,6 +40,21 @@ def test_only_manager_can_set_agency_neighborhood_exclusions(
     assert response.status_code == 403, response.text
 
 
+def test_only_manager_can_view_agency_neighborhood_exclusions(
+    client, make_agency, make_advisor
+):
+    agency = make_agency("exclusion-view-manager-only")
+    advisor = make_advisor(agency, name="Exclusion viewer advisor")
+    advisor_token = login(client, advisor["phone"])
+
+    response = client.get(
+        BASE + "/agency-neighborhood-exclusions",
+        headers=auth(advisor_token),
+    )
+
+    assert response.status_code == 403, response.text
+
+
 def test_agency_exclusion_hides_listing_for_advisor_and_manager(
     client, db, make_agency, make_advisor, city_ids, ingestion_clean
 ):

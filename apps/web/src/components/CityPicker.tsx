@@ -11,6 +11,7 @@ type City = {
 };
 
 type Props = {
+  idPrefix?: string;
   initialCityId: number | null;
   value: number | null;
   onChange: (id: number | null) => void;
@@ -38,6 +39,7 @@ function cityText(city: City) {
 }
 
 export function CityPicker({
+  idPrefix = "convert",
   initialCityId,
   value,
   onChange,
@@ -143,9 +145,9 @@ export function CityPicker({
 
   return (
     <div className="files-field" style={{ position: "relative" }}>
-      <label htmlFor="convert-city-picker">{label}</label>
+      <label htmlFor={`${idPrefix}-city-picker`}>{label}</label>
       <input
-        id="convert-city-picker"
+        id={`${idPrefix}-city-picker`}
         type="text"
         autoComplete="off"
         value={text}
@@ -156,7 +158,7 @@ export function CityPicker({
         }}
         aria-autocomplete="list"
         aria-expanded={open && results.length > 0}
-        aria-controls="convert-city-results"
+        aria-controls={`${idPrefix}-city-results`}
       />
 
       {loading ? <small>{searching}</small> : null}
@@ -167,7 +169,7 @@ export function CityPicker({
 
       {open && results.length > 0 ? (
         <div
-          id="convert-city-results"
+          id={`${idPrefix}-city-results`}
           role="listbox"
           style={{
             position: "absolute",

@@ -190,7 +190,7 @@ def put_neighborhood_preferences(
 )
 def get_agency_neighborhood_exclusions(
     db: Session = Depends(get_data_db),
-    ctx: AuthContext = Depends(get_context),
+    ctx: AuthContext = Depends(require_manager),
 ):
     rows = svc.list_agency_neighborhood_exclusions(db, ctx)
     return {

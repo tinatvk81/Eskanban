@@ -410,6 +410,32 @@ export type Messages = {
     selectDistrictFirst: string;
     hint: string;
   };
+  agencyNeighborhoodExclusions: {
+    title: string;
+    intro: string;
+    cityLabel: string;
+    cityPlaceholder: string;
+    citySearching: string;
+    cityNoResults: string;
+    cityCodeLabel: string;
+    selectedCityIdLabel: string;
+    districtLabel: string;
+    districtPlaceholder: string;
+    districtLoading: string;
+    districtEmpty: string;
+    add: string;
+    remove: string;
+    save: string;
+    saving: string;
+    saved: string;
+    empty: string;
+    duplicate: string;
+    loadError: string;
+    saveError: string;
+    selectCityFirst: string;
+    selectDistrictFirst: string;
+    hint: string;
+  };
   users: {
     title: string;
     intro: string;
