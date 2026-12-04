@@ -717,3 +717,28 @@ test and documentation criteria are verified.
 - [ ] Record exact test counts and deployment acceptance before closing F8.
 
 **Current verification limitation:** the uploaded review workspace does not contain `phonenumbers`, `psycopg`, or a complete Frontend `node_modules`. The focused non-database Backend tests passed (42) using a temporary `phonenumbers` import stub outside the project. PostgreSQL-backed API/migration tests could not start because `psycopg` is missing. Python `compileall`, application import and Alembic single-head graph checks pass. Changed TS/TSX files have zero TypeScript syntax diagnostics via `transpileModule`, but full `tsc --noEmit`, Vitest and Next build remain unverified because `npm ci` timed out and dependencies could not be downloaded. Do not mark F8 complete until the unchecked environment-dependent items pass.
+
+## P0 — Agency neighborhood exclusions
+
+**Scope:** a Manager can ban a neighborhood for the whole agency. Builds on the per-user neighborhood preferences (migration 0010).
+
+### Approved design decisions
+
+- The ban is stored per agency in `agency_neighborhood_exclusions`; it never changes `SourceListing.is_gone` or `gone_at`, and other agencies are unaffected.
+- It applies to every user of the agency, including the Manager, and wins over a user's own include preference.
+- Only a Manager can change it (`PUT /api/v1/listings/agency-neighborhood-exclusions`); every role can read it.
+- A listing without a district is never matched by a ban and stays visible (current behavior, to be confirmed as a product decision).
+- Pending Inbox rows (`new`, `dismissed`) in a banned neighborhood are hidden; rows already `converted` stay visible. Adopting a banned listing by id is refused with 404.
+
+### Implementation checklist
+
+- [x] Migration 0011 and model `AgencyNeighborhoodExclusion`.
+- [x] Manager-only replace endpoint and readable list endpoint.
+- [x] Filter on the collected listings list for all roles; agency ban wins over a user include.
+- [x] Filter on the agency Inbox list and refusal of adopt-by-id for banned listings.
+- [x] Focused tests (`eskanban_test`): 13 passed (exclusions + neighborhood preferences).
+- [x] Add from link refuses a new Inbox row for a banned neighborhood with 422 (default chosen; still to be confirmed as a product decision). Existing Inbox rows follow the list rules.
+- [ ] Confirm how tenant scoping is enforced for the new table: no database-level row-level security exists in the migrations (checked 2026-12-04); isolation is application-level.
+- [ ] BFF route and Manager UI; read-only display for Advisors.
+- [ ] Verify `alembic downgrade 0010` on a disposable database.
+- [ ] Run the full Backend suite on `eskanban_test`.

@@ -195,3 +195,22 @@ class NeighborhoodPreferenceOut(BaseModel):
 
 class NeighborhoodPreferencePage(BaseModel):
     items: list[NeighborhoodPreferenceOut]
+
+
+class AgencyNeighborhoodExclusionIn(BaseModel):
+    city_id: int = Field(ge=1)
+    district: str = Field(min_length=1, max_length=80)
+
+
+class AgencyNeighborhoodExclusionReplaceIn(BaseModel):
+    items: list[AgencyNeighborhoodExclusionIn] = Field(default_factory=list, max_length=500)
+
+
+class AgencyNeighborhoodExclusionOut(BaseModel):
+    city_id: int
+    city_name: str
+    district: str
+
+
+class AgencyNeighborhoodExclusionPage(BaseModel):
+    items: list[AgencyNeighborhoodExclusionOut]

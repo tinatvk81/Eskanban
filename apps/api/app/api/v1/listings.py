@@ -11,6 +11,8 @@ from app.domain.sources import SOURCES
 from app.domain.vocab import DEAL_TYPES, PROPERTY_TYPES, keys
 from app.schemas.listings import (
     AddFromLinkIn,
+    AgencyNeighborhoodExclusionPage,
+    AgencyNeighborhoodExclusionReplaceIn,
     CollectedListingOut,
     CollectedListingPage,
     ListingAssignmentIn,
@@ -178,6 +180,54 @@ def put_neighborhood_preferences(
                 "mode": preference.mode,
             }
             for preference, city_name in rows
+        ]
+    }
+
+
+@router.get(
+    "/agency-neighborhood-exclusions",
+    response_model=AgencyNeighborhoodExclusionPage,
+)
+def get_agency_neighborhood_exclusions(
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    rows = svc.list_agency_neighborhood_exclusions(db, ctx)
+    return {
+        "items": [
+            {
+                "city_id": exclusion.city_id,
+                "city_name": city_name,
+                "district": exclusion.district,
+            }
+            for exclusion, city_name in rows
+        ]
+    }
+
+
+@router.put(
+    "/agency-neighborhood-exclusions",
+    response_model=AgencyNeighborhoodExclusionPage,
+)
+def put_agency_neighborhood_exclusions(
+    body: AgencyNeighborhoodExclusionReplaceIn,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(require_manager),
+):
+    rows = svc.replace_agency_neighborhood_exclusions(
+        db,
+        ctx,
+        [item.model_dump() for item in body.items],
+    )
+    db.commit()
+    return {
+        "items": [
+            {
+                "city_id": exclusion.city_id,
+                "city_name": city_name,
+                "district": exclusion.district,
+            }
+            for exclusion, city_name in rows
         ]
     }
 

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, aliased
 from app.core.errors import Forbidden, InvalidInput, ListingNotFound, UserNotFound
 from app.core.text import normalize_text
 from app.db.models import (
+    AgencyNeighborhoodExclusion,
     City,
     ListingInbox,
     ListingInboxEvent,
@@ -34,6 +35,23 @@ def _normalized_district_expression(column):
         expression = func.replace(expression, old, new)
     return func.regexp_replace(expression, r"\s+", " ", "g")
 
+
+
+def _not_agency_excluded(actor: AuthContext):
+    """SQL predicate: the source listing's neighborhood is not banned for the actor's agency.
+
+    Uses the same district normalization as the preferences filter. A listing without a
+    district never matches a ban, so it stays visible.
+    """
+    exclusion_district = _normalized_district_expression(AgencyNeighborhoodExclusion.district)
+    source_district = _normalized_district_expression(SourceListing.district)
+    return ~exists(
+        select(1).where(
+            AgencyNeighborhoodExclusion.agency_id == actor.agency_id,
+            AgencyNeighborhoodExclusion.city_id == SourceListing.city_id,
+            exclusion_district == source_district,
+        )
+    )
 
 
 def _require_listing_access(inbox: ListingInbox, actor: AuthContext) -> None:
@@ -115,6 +133,14 @@ def add_from_link(
         select(ListingInbox).where(ListingInbox.source_listing_id == listing.id)
     )
     if inbox is None:
+        # A banned neighborhood cannot enter this agency's Inbox through a pasted link.
+        allowed = session.scalar(
+            select(SourceListing.id).where(
+                SourceListing.id == listing.id, _not_agency_excluded(actor)
+            )
+        )
+        if allowed is None:
+            raise InvalidInput("this neighborhood is blocked by your agency")
         inbox = ListingInbox(
             source_listing_id=listing.id,
             status="new",
@@ -143,6 +169,11 @@ def list_listings(
         .select_from(ListingInbox)
         .join(SourceListing, SourceListing.id == ListingInbox.source_listing_id)
     )
+    # Agency neighborhood bans hide pending rows for every role. Rows already
+    # converted into a Property file stay visible.
+    visible = (ListingInbox.status == "converted") | _not_agency_excluded(actor)
+    stmt = stmt.where(visible)
+    count_stmt = count_stmt.where(visible)
     if actor.role is not Role.MANAGER:
         stmt = stmt.where(ListingInbox.assigned_user_id == actor.user_id)
         count_stmt = count_stmt.where(ListingInbox.assigned_user_id == actor.user_id)
@@ -354,9 +385,21 @@ def list_collected_listings(
     # An include rule is activated independently for each city.
     if actor is not None:
         district_expr = _normalized_district_expression(SourceListing.district)
-        preference_district_expr = _normalized_district_expression(
-            NeighborhoodPreference.district
+
+        exclusion_district_expr = _normalized_district_expression(
+            AgencyNeighborhoodExclusion.district
         )
+        matches_agency_exclusion = exists(
+            select(1).where(
+                AgencyNeighborhoodExclusion.agency_id == actor.agency_id,
+                AgencyNeighborhoodExclusion.city_id == SourceListing.city_id,
+                exclusion_district_expr == district_expr,
+            )
+        )
+        # Agency ban applies to every role in the agency, including Manager.
+        predicates.append(~matches_agency_exclusion)
+
+        preference_district_expr = _normalized_district_expression(NeighborhoodPreference.district)
 
         preference_base = (
             NeighborhoodPreference.agency_id == actor.agency_id,
@@ -416,6 +459,14 @@ def adopt_collected_listing(
     """Adopt a global source listing into this agency, assigned to the adopter."""
     listing = session.get(SourceListing, source_listing_id)
     if listing is None:
+        raise ListingNotFound("listing not found")
+    # An agency-banned neighborhood cannot be adopted by id either (no bypass).
+    allowed = session.scalar(
+        select(SourceListing.id).where(
+            SourceListing.id == source_listing_id, _not_agency_excluded(actor)
+        )
+    )
+    if allowed is None:
         raise ListingNotFound("listing not found")
 
     inbox = session.scalar(
@@ -534,3 +585,62 @@ def replace_neighborhood_preferences(
     session.flush()
 
     return list_neighborhood_preferences(session, actor)
+
+
+def list_agency_neighborhood_exclusions(session: Session, actor: AuthContext):
+    """Return the current agency's neighborhood bans. Visible to every role."""
+    return session.execute(
+        select(AgencyNeighborhoodExclusion, City.name)
+        .join(City, City.id == AgencyNeighborhoodExclusion.city_id)
+        .where(AgencyNeighborhoodExclusion.agency_id == actor.agency_id)
+        .order_by(City.name, AgencyNeighborhoodExclusion.district)
+    ).all()
+
+
+def replace_agency_neighborhood_exclusions(
+    session: Session,
+    actor: AuthContext,
+    items: list[dict[str, Any]],
+):
+    """Replace the agency's complete neighborhood-ban set. Manager only."""
+    if actor.role is not Role.MANAGER:
+        raise Forbidden("only a manager can change agency neighborhood exclusions")
+
+    cleaned: list[dict[str, Any]] = []
+    seen: set[tuple[int, str]] = set()
+
+    for item in items:
+        city_id = item["city_id"]
+        district = " ".join(item["district"].split())
+        district = district[:80]
+
+        if not district:
+            raise InvalidInput("district cannot be empty")
+
+        if session.get(City, city_id) is None:
+            raise InvalidInput("city not found")
+
+        key = (city_id, normalize_text(district))
+        if key in seen:
+            raise InvalidInput("a district cannot be repeated")
+        seen.add(key)
+        cleaned.append({"city_id": city_id, "district": district})
+
+    session.execute(
+        delete(AgencyNeighborhoodExclusion).where(
+            AgencyNeighborhoodExclusion.agency_id == actor.agency_id,
+        )
+    )
+
+    rows = [
+        AgencyNeighborhoodExclusion(
+            agency_id=actor.agency_id,
+            city_id=item["city_id"],
+            district=item["district"],
+        )
+        for item in cleaned
+    ]
+    session.add_all(rows)
+    session.flush()
+
+    return list_agency_neighborhood_exclusions(session, actor)
