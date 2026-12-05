@@ -28,7 +28,6 @@ export function Topbar({
   const listingsHref = `/${locale}/listings`;
   const usersHref = `/${locale}/users`;
   const neighborhoodsHref = `/${locale}/neighborhoods`;
-  const collectedHref = `/${locale}/listings/collected`;
 
   return (
     <>
@@ -85,16 +84,16 @@ export function Topbar({
                 {t.navigation.listings}
               </Link>
               <div className="app-sidebar__subnav">
-                <Link href={`${collectedHref}?source=divar`} className="app-sidebar__sublink">
+                <Link href={`/${locale}/listings/divar`} className="app-sidebar__sublink">
                   {t.listings.collected.sources.divar}
                 </Link>
-                <Link href={`${collectedHref}?source=sheypoor`} className="app-sidebar__sublink">
+                <Link href={`/${locale}/listings/sheypoor`} className="app-sidebar__sublink">
                   {t.listings.collected.sources.sheypoor}
                 </Link>
-                <Link href={`${collectedHref}?source=ihome`} className="app-sidebar__sublink">
+                <Link href={`/${locale}/listings/ihome`} className="app-sidebar__sublink">
                   {t.listings.collected.sources.ihome}
                 </Link>
-                <Link href={`${collectedHref}?source=kilid`} className="app-sidebar__sublink">
+                <Link href={`/${locale}/listings/kilid`} className="app-sidebar__sublink">
                   {t.listings.collected.sources.kilid}
                 </Link>
               </div>

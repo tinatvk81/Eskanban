@@ -7,6 +7,7 @@ from alembic.config import Config
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
 
 from alembic import command
@@ -24,6 +25,15 @@ TEST_URL = normalize_database_url(
         "postgresql+psycopg://eskanban:eskanban@localhost:5432/eskanban_test",
     )
 )
+
+# Destructive test fixtures must only target the dedicated test database.
+_test_database_name = make_url(TEST_URL).database
+if _test_database_name != "eskanban_test":
+    raise RuntimeError(
+        "Unsafe test database: ESKANBAN_TEST_DATABASE_URL must target "
+        "the dedicated 'eskanban_test' database; refusing to run tests."
+    )
+
 PASSWORD = "Test-pass-123"
 
 

@@ -640,6 +640,7 @@ def parse_detail_observation(html: str, url: str) -> dict[str, Any] | OutOfScope
     raw["field_evidence"] = evidence
     return raw
 
+
 def parse_detail_html(html: str, url: str) -> dict[str, Any] | None:
     """Backward-compatible parser API; out-of-scope ads are represented as None."""
     observation = parse_detail_observation(html, url)

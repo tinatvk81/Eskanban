@@ -3,6 +3,7 @@
 Only structured listing fields are retained; descriptions, images, contact details,
 and unmasked phone numbers are deliberately not persisted.
 """
+
 from __future__ import annotations
 
 import json
@@ -32,7 +33,14 @@ _PROPERTY_TYPES = {
     "EDUCATIONAL": "educational",
 }
 _SHORT_TERM_TERMS = (
-    "روزانه", "ساعتی", "کوتاه مدت", "کوتاه‌مدت", "شبانه", "سوئیت", "سوییت", "اقامتگاه"
+    "روزانه",
+    "ساعتی",
+    "کوتاه مدت",
+    "کوتاه‌مدت",
+    "شبانه",
+    "سوئیت",
+    "سوییت",
+    "اقامتگاه",
 )
 _FEATURES = {
     "JACUZZI": "jacuzzi",
@@ -90,7 +98,7 @@ def parse_category_html(html: str, category_url: str) -> tuple[list[str], int]:
     match = re.search(r'"initial":(\[)', joined)
     listings: list[dict[str, Any]] = []
     if match:
-        value = _decode_after(joined[match.start():], '"initial":', list)
+        value = _decode_after(joined[match.start() :], '"initial":', list)
         if isinstance(value, list):
             listings = [item for item in value if isinstance(item, dict)]
     urls = []
@@ -164,7 +172,6 @@ def parse_detail_html(html: str, url: str) -> dict[str, object] | OutOfScopeList
         except ValueError:
             pass
 
-
     result: dict[str, object] = {
         "external_id": external_id,
         "url": url,
@@ -185,27 +192,40 @@ def parse_detail_html(html: str, url: str) -> dict[str, object] | OutOfScopeList
         "deposit": price_value if deal_type in {"rent", "mortgage"} else None,
         "monthly_rent": rent_value if deal_type == "rent" else None,
         "price_status": (
-            "negotiable"
-            if listing.get("agreedPrice") and price_value is None
-            else None
+            "negotiable" if listing.get("agreedPrice") and price_value is None else None
         ),
         "posted_at": posted_at,
-        "amenities": sorted({
-            *[value for source_key, value in _FEATURES.items() if source_key in features],
-            *(["elevator"] if specs.get("elevator") is True else []),
-            *(["storage"] if specs.get("storage") is True else []),
-            *(
-                ["parking"]
-                if isinstance(specs.get("parkingCount"), int)
-                and specs["parkingCount"] > 0
-                else []
-            ),
-        }),
+        "amenities": sorted(
+            {
+                *[value for source_key, value in _FEATURES.items() if source_key in features],
+                *(["elevator"] if specs.get("elevator") is True else []),
+                *(["storage"] if specs.get("storage") is True else []),
+                *(
+                    ["parking"]
+                    if isinstance(specs.get("parkingCount"), int) and specs["parkingCount"] > 0
+                    else []
+                ),
+            }
+        ),
         "observed_fields": [
-            "title", "seller_type", "province_name", "city_name", "location_raw",
-            "district", "deal_type", "property_types", "built_area_m2", "rooms",
-            "build_year", "floor", "total_floors", "price_total", "deposit",
-            "monthly_rent", "posted_at", "amenities",
+            "title",
+            "seller_type",
+            "province_name",
+            "city_name",
+            "location_raw",
+            "district",
+            "deal_type",
+            "property_types",
+            "built_area_m2",
+            "rooms",
+            "build_year",
+            "floor",
+            "total_floors",
+            "price_total",
+            "deposit",
+            "monthly_rent",
+            "posted_at",
+            "amenities",
         ],
     }
     if listing.get("agreedPrice") and price_value is None:

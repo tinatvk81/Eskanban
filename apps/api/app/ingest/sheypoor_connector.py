@@ -4,6 +4,7 @@ The connector only reads the public Mashhad real-estate category and its public
 /v/<slug>-<id>.html detail pages. It has no database dependency and never tries
 to evade robots rules, rate limits, or access controls.
 """
+
 from __future__ import annotations
 
 import time

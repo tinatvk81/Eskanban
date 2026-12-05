@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type {
   IngestionRunStatus,
   IngestionSourceStatus,
@@ -65,7 +66,9 @@ export function IngestionStatusPanel({
             <article className="card ingestion-source" key={source.key}>
               <div className="ingestion-source-heading">
                 <h3>
-                  {locale === "fa" ? source.label_fa : source.label_en}
+                  <Link href={`/${locale}/listings/${source.key}`} className="ingestion-source-link">
+                    {locale === "fa" ? source.label_fa : source.label_en}
+                  </Link>
                 </h3>
                 <span className="ingestion-source-status">
                   {messages.sourceStatus[source.source_status]}

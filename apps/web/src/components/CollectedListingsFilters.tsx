@@ -6,12 +6,14 @@ import { JalaliDateField } from "@/components/JalaliDateField";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/types";
 import type { VocabMap } from "@/lib/propertyTypes";
+import type { CollectedSource } from "@/lib/collectedSources";
 
 type Props = {
   locale: Locale;
   messages: Messages["listings"]["collected"];
   vocab: VocabMap;
-  source: string;
+  basePath: string;
+  source: CollectedSource;
   sellerType: string;
   postedAfter: string;
   cityId: number | null;
@@ -20,12 +22,11 @@ type Props = {
   district: string;
 };
 
-const SOURCES = ["sheypoor", "divar", "ihome", "kilid"] as const;
-
 export function CollectedListingsFilters({
   locale,
   messages: c,
   vocab,
+  basePath,
   source,
   sellerType,
   postedAfter,
@@ -64,19 +65,11 @@ export function CollectedListingsFilters({
   const propertyTypes = vocab.property_types ?? [];
 
   return (
-    <form method="get" action={`/${locale}/listings`} className="files-grid listings-filters-form">
-      <input type="hidden" name="tab" value="collected" />
-      <label className="files-field">
-        <span>{c.filterLabel}</span>
-        <select name="source" defaultValue={source}>
-          <option value="">{c.allSources}</option>
-          {SOURCES.map((item) => (
-            <option key={item} value={item}>
-              {c.sources[item]}
-            </option>
-          ))}
-        </select>
-      </label>
+    <form method="get" action={basePath} className="files-grid listings-filters-form">
+      <input type="hidden" name="source" value={source} />
+      <p className="files-field files-muted">
+        {c.filterLabel}: {c.sources[source]}
+      </p>
 
       <label className="files-field">
         <span>{c.sellerTypeLabel}</span>
@@ -158,7 +151,7 @@ export function CollectedListingsFilters({
         <button type="submit" className="files-btn files-btn--primary">
           {c.applyFilter}
         </button>
-        <a className="files-btn" href={`/${locale}/listings?tab=collected`}>
+        <a className="files-btn" href={basePath}>
           {c.clearFilters}
         </a>
       </div>

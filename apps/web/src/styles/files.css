@@ -362,3 +362,9 @@
     justify-self: start;
   }
 }
+
+/* Listings page tabs */
+.listings-tabs { display: flex; gap: 0.5rem; margin-block-end: 0.5rem; }
+.listings-tabs a[aria-current="page"] {
+  background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600;
+}

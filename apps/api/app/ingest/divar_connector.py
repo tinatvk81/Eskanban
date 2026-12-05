@@ -81,13 +81,9 @@ class DivarConnector:
         user_agent: str = USER_AGENT,
     ) -> None:
         if not 1 <= max_listings <= DEFAULT_MAX_LISTINGS:
-            raise ValueError(
-                f"max_listings must be between 1 and {DEFAULT_MAX_LISTINGS}"
-            )
+            raise ValueError(f"max_listings must be between 1 and {DEFAULT_MAX_LISTINGS}")
         if delay_seconds < DEFAULT_DELAY_SECONDS:
-            raise ValueError(
-                f"delay_seconds must be at least {DEFAULT_DELAY_SECONDS} seconds"
-            )
+            raise ValueError(f"delay_seconds must be at least {DEFAULT_DELAY_SECONDS} seconds")
         self._fetch = fetcher
         self._sleep = sleeper
         self._max_listings = max_listings

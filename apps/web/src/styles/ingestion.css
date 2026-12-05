@@ -112,3 +112,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+.ingestion-source-link {
+  color: inherit;
+  text-decoration: none;
+}
+.ingestion-source-link:hover,
+.ingestion-source-link:focus-visible {
+  text-decoration: underline;
+}

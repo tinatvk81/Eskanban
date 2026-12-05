@@ -4,6 +4,7 @@ import { ListingsTable } from "@/components/ListingsTable";
 import { IngestionStatusPanel } from "@/components/IngestionStatusPanel";
 import { Topbar } from "@/components/Topbar";
 import "@/styles/ingestion.css";
+import "@/styles/files.css";
 import { isLocale } from "@/i18n/config";
 import { getMessages } from "@/i18n/getMessages";
 import { apiFetch } from "@/lib/api";
@@ -11,16 +12,23 @@ import type { ListingPage, ListingUserOption } from "@/lib/listingTypes";
 import type { IngestionStatusResponse } from "@/lib/ingestionTypes";
 import type { VocabMap } from "@/lib/propertyTypes";
 import { getCurrentUser, getSessionToken } from "@/lib/session";
+import type { Locale } from "@/i18n/config";
+
+export const dynamic = "force-dynamic";
 
 export default async function ListingsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ status?: string; assigned_user_id?: string }>;
+  searchParams?: Promise<{
+    status?: string;
+    assigned_user_id?: string;
+  }>;
 }) {
-  const { locale } = await params;
-  if (!isLocale(locale)) notFound();
+  const { locale: rawLocale } = await params;
+  if (!isLocale(rawLocale)) notFound();
+  const locale: Locale = rawLocale;
   const t = getMessages(locale);
 
   const current = await getCurrentUser();
@@ -38,10 +46,7 @@ export default async function ListingsPage({
   const token = (await getSessionToken()) ?? undefined;
   const isManager = current.data.user.role === "manager";
   const query = searchParams ? await searchParams : {};
-  const statuses = ["new", "dismissed", "converted"] as const;
-  const selectedStatus = query.status && statuses.includes(query.status as (typeof statuses)[number])
-    ? query.status
-    : "new";
+
   const [usersResult, vocabResult, ingestionResult] = await Promise.all([
     isManager ? apiFetch<ListingUserOption[]>("/api/v1/users", { token }) : Promise.resolve(null),
     apiFetch<VocabMap>("/api/v1/vocab", { token }),
@@ -51,8 +56,19 @@ export default async function ListingsPage({
   ]);
   if (usersResult && !usersResult.ok && usersResult.status === 401) redirect(`/${locale}/login`);
   const users = usersResult?.ok ? usersResult.data.filter((user) => user.is_active) : [];
+  if (ingestionResult && !ingestionResult.ok && ingestionResult.status === 401) {
+    redirect(`/${locale}/login`);
+  }
+  const vocab: VocabMap = vocabResult.ok ? vocabResult.data : {};
+  const l = t.listings;
+  const ingestionData = ingestionResult?.ok === true ? ingestionResult.data : null;
+
+  const statuses = ["new", "dismissed", "converted"] as const;
+  const selectedStatus = query.status && statuses.includes(query.status as (typeof statuses)[number])
+    ? query.status
+    : "new";
   const selectedAssignee = isManager && users.some((user) => user.id === query.assigned_user_id)
-    ? query.assigned_user_id
+    ? query.assigned_user_id!
     : "";
   const listQuery = new URLSearchParams();
   if (selectedStatus) listQuery.set("status", selectedStatus);
@@ -60,22 +76,12 @@ export default async function ListingsPage({
   listQuery.set("page_size", "20");
   if (selectedAssignee) listQuery.set("assigned_user_id", selectedAssignee);
   const list = await apiFetch<ListingPage>(`/api/v1/listings?${listQuery.toString()}`, { token });
-
   if (!list.ok && list.status === 401) redirect(`/${locale}/login`);
-  if (ingestionResult && !ingestionResult.ok && ingestionResult.status === 401) {
-    redirect(`/${locale}/login`);
-  }
-
-  const vocab: VocabMap = vocabResult.ok ? vocabResult.data : {};
-  const l = t.listings;
-  const ingestionData =
-    ingestionResult?.ok === true ? ingestionResult.data : null;
 
   return (
     <main className="container files-page">
       <Topbar locale={locale} t={t} path="/listings" />
       <h1>{l.title}</h1>
-      <p><a className="files-link" href={`/${locale}/listings/collected`}>{l.collected.navLink}</a></p>
 
       {isManager ? (
         <IngestionStatusPanel

@@ -1,4 +1,5 @@
 """Robots-gated, polite public-page reader for Kilid's Mashhad listings."""
+
 from __future__ import annotations
 
 import socket
@@ -60,10 +61,7 @@ def _read_limited(response, limit: int = 2_000_000) -> bytes:
 def _is_temporary_dns_error(exc: BaseException) -> bool:
     """Return True only for retryable temporary resolver failures (EAI_AGAIN)."""
     reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
-    return (
-        isinstance(reason, socket.gaierror)
-        and reason.errno == getattr(socket, "EAI_AGAIN", -3)
-    )
+    return isinstance(reason, socket.gaierror) and reason.errno == getattr(socket, "EAI_AGAIN", -3)
 
 
 def _open_with_dns_retry(opener, request):

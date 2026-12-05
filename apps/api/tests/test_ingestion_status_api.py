@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 from app.db.models import SourceIngestionRun
 from app.db.session import system_session
-from app.domain.sources import SOURCES
+from app.domain.sources import SOURCES, get as get_source
 from tests.conftest import auth, login
 
 ENDPOINT = "/api/v1/ingestion/status"
@@ -67,7 +67,10 @@ def test_manager_sees_latest_run_without_internal_error_details(
     assert response.status_code == 200
     payload = response.json()
     divar = next(item for item in payload["sources"] if item["key"] == "divar")
-    assert divar["source_status"] == "planned"
+    # Compare against the live registry, not a hardcoded status: this test is
+    # about last_run reporting and error-message masking, not about which
+    # status any one source currently has (statuses change over time).
+    assert divar["source_status"] == get_source("divar").status
     assert divar["last_run"]["status"] == "succeeded"
     returned_started_at = datetime.fromisoformat(divar["last_run"]["started_at"])
     assert returned_started_at.astimezone(UTC) == newer

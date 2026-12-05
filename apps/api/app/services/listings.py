@@ -343,6 +343,7 @@ def list_collected_listings(
     city_id: int | None = None,
     deal_type: str | None = None,
     property_type: str | None = None,
+    district: str | None = None,
     actor: AuthContext | None = None,
 ):
     """List globally collected ads with composable filters.
@@ -380,6 +381,15 @@ def list_collected_listings(
         predicates.append(
             SourceListing.property_types.contains([property_type])
         )
+
+    if district:
+        if district == "__unknown__":
+            predicates.append(SourceListing.district.is_(None))
+        else:
+            predicates.append(
+                _normalized_district_expression(SourceListing.district)
+                == _normalized_district_expression(district)
+            )
 
     # Preferences belong to the authenticated user, not the agency as a whole.
     # An include rule is activated independently for each city.

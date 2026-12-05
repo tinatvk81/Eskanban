@@ -240,6 +240,7 @@ def list_collected(
     city_id: int | None = Query(default=None, ge=1),
     deal_type: str | None = Query(default=None, pattern=DEAL_TYPE_PATTERN),
     property_type: str | None = Query(default=None, pattern=PROPERTY_TYPE_PATTERN),
+    district: str | None = Query(default=None, max_length=100),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_data_db),
@@ -248,7 +249,7 @@ def list_collected(
     rows, total = svc.list_collected_listings(
         db, source, page, page_size, seller_type=seller_type,
         posted_after=posted_after, city_id=city_id, deal_type=deal_type,
-        property_type=property_type, actor=ctx,
+        property_type=property_type, district=district, actor=ctx,
     )
     items = []
     for listing, inbox in rows:
