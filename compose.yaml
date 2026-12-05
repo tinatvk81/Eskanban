@@ -66,8 +66,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      api:
+        condition: service_healthy
     networks:
       - backend
+      - ingestion-egress
 
   web:
     build:
@@ -104,3 +107,5 @@ networks:
   backend:
     internal: true
   frontend:
+  ingestion-egress:
+    driver: bridge
