@@ -105,6 +105,7 @@ def test_planned_source_is_refused(monkeypatch, db, ingestion_clean, capsys):
 
 def test_enabled_source_without_connector(monkeypatch, db, ingestion_clean, capsys):
     _prepare(monkeypatch, db)
+    monkeypatch.delitem(registry.CONNECTORS, "divar")
     assert cli.main(ARGS) == 1
     assert "connector_missing" in capsys.readouterr().err
 

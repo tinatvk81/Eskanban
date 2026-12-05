@@ -741,4 +741,4 @@ test and documentation criteria are verified.
 - [ ] Confirm how tenant scoping is enforced for the new table: no database-level row-level security exists in the migrations (checked 2026-12-04); isolation is application-level.
 - [ ] BFF route and Manager UI; read-only display for Advisors.
 - [ ] Verify `alembic downgrade 0010` on a disposable database.
-- [ ] Run the full Backend suite on `eskanban_test`.
+- [x] Full Backend suite on `eskanban_test` (2026-12-04, reported by the owner): 580 passed, 1 xfailed, 1 warning.

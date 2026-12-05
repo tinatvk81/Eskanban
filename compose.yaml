@@ -48,6 +48,27 @@ services:
       - backend
       - frontend
 
+  ingestion-worker:
+    profiles:
+      - ingestion
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    entrypoint: ["python", "-m", "app.ingest.worker"]
+    restart: "on-failure:5"
+    environment:
+      ESKANBAN_ENV: ${ESKANBAN_ENV:-production}
+      ESKANBAN_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-eskanban}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-eskanban}
+      ESKANBAN_INGESTION_ENABLED: ${ESKANBAN_INGESTION_ENABLED:-false}
+      ESKANBAN_INGESTION_SCHEDULER_ENABLED: ${ESKANBAN_INGESTION_SCHEDULER_ENABLED:-false}
+      ESKANBAN_INGESTION_SOURCES: ${ESKANBAN_INGESTION_SOURCES:-}
+      ESKANBAN_INGESTION_INTERVAL_SECONDS: ${ESKANBAN_INGESTION_INTERVAL_SECONDS:-3600}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+
   web:
     build:
       context: ./apps/web

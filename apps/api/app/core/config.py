@@ -18,12 +18,24 @@ class Settings(BaseSettings):
     # Global kill switch for source ingestion; disabled by default.
     ingestion_enabled: bool = False
 
+    # Optional independent scheduler; disabled by default.
+    ingestion_scheduler_enabled: bool = False
+    ingestion_sources: str = ""
+    ingestion_interval_seconds: int = 3600
+
     # Sessions: sliding idle expiry, capped by an absolute maximum lifetime.
     session_idle_days: int = 7
     session_max_days: int = 30
     # Brute-force protection per account.
     max_failed_logins: int = 5
     lockout_minutes: int = 15
+
+    @field_validator("ingestion_interval_seconds")
+    @classmethod
+    def _validate_ingestion_interval(cls, value: int) -> int:
+        if value < 60:
+            raise ValueError("ingestion_interval_seconds must be at least 60")
+        return value
 
     @field_validator("database_url")
     @classmethod
