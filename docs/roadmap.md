@@ -354,7 +354,7 @@ Status: design approved by the owner 2026-11-22; implementation proceeds slice b
 **Owner decisions (2026-11-22):**
 - Scope: Mashhad, all categories, owner-posted (personal) ads only.
 - Use a source's official API when one exists (the owner will say when a source has one); otherwise crawl public pages according to the owner-approved source access decision and the site's robots rules. This supersedes the earlier Phase 5 note about no automated scraping.
-- Connector priority (owner decision 2026-11-26): Sheypoor first, Divar second, then iHome and Kilid. Sheypoor's commercial crawl is owner-approved; do not request robots-disallowed paths, bypass blocks, spoof fingerprints, rotate proxies or bypass CAPTCHA. Live tests use public ad pages and polite rate limits.
+- Connector priority (owner decision 2026-12-05, supersedes 2026-11-26): Divar first, then Sheypoor, then iHome and Kilid. Divar's status was flipped to `ENABLED` in `app/domain/sources.py`; the connector, parser and offline tests already existed (commit ece3f78) and were registered in `app/ingest/registry.py`. Sheypoor's own acceptance work continues in parallel and is not dropped. Sheypoor's commercial crawl is owner-approved; do not request robots-disallowed paths, bypass blocks, spoof fingerprints, rotate proxies or bypass CAPTCHA. Live tests use public ad pages and polite rate limits.
 - Every discovered listing shows which source it came from (badge and link to the original ad). After conversion to a Property file, the source label is not required in the UI; `properties.source` and `properties.source_url` are stored for traceability.
 - Gone listings are deleted after 90 days.
 - The ingestion worker is a CLI inside `apps/api` (`app/ingest`, `python -m app.cli ingest --source <key>`), one process per source, so one failing source cannot affect the API or other sources.
@@ -682,7 +682,7 @@ test and documentation criteria are verified.
 - Manual browser check of the ingestion panel (fa and en, Manager vs Advisor, 503 from the API, never-run source). Until recorded, the S2 Frontend box stays open.
 - Re-run of the backend suite on the owner's PostgreSQL 18; the CI PostgreSQL 16 parity item is unchanged.
 - Sheypoor live acceptance (S3.sheypoor): the connector is registered in code, but `sheypoor` is still `planned`, so `python -m app.cli ingest --source sheypoor` refuses to run. No live request has been made, and no scheduler is enabled for `purge-gone`.
-- S3.divar, S3.ihome, S3.kilid and S4 are not started.
+- S3.divar: connector/parser/offline tests existed since commit ece3f78 but were unregistered and `PLANNED`; as of 2026-12-05 `divar` is registered in the connector registry and its source status is `ENABLED` (owner decision, Divar now first in priority). The global kill switch (`ESKANBAN_INGESTION_ENABLED`) stays `false` by default, so no live run starts automatically. Live/operational acceptance (first real `ingest --source divar` run, rate-limit/robots behavior in production) is still pending. S3.ihome, S3.kilid and S4 are not started; S3.sheypoor acceptance work continues separately.
 
 ## F8 — Listing assignment and rejection history — implementation in review workspace
 
