@@ -287,10 +287,16 @@ def parse_detail_observation(html: str, url: str) -> dict[str, Any] | OutOfScope
     property_fa = _value_from_property(properties, "Property type (fa)")
     property_type = _PROPERTY_TYPES.get(str(property_fa))
     if property_type is None:
+        # schema.org allows "@type" to be a single string or a list of types
+        # (e.g. ["Product", "Apartment"]); a list is not a valid dict key.
         schema_type = item.get("@type")
-        property_type = {"Apartment": "apartment", "House": "villa", "Land": "land"}.get(
-            schema_type
-        )
+        schema_type_map = {"Apartment": "apartment", "House": "villa", "Land": "land"}
+        if isinstance(schema_type, list):
+            property_type = next(
+                (schema_type_map[t] for t in schema_type if t in schema_type_map), None
+            )
+        elif isinstance(schema_type, str):
+            property_type = schema_type_map.get(schema_type)
 
     # Sheypoor's floorSize is the parcel/advertised area in these samples.
     # Do not infer built area from prose; only an explicit structured field can set it.

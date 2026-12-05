@@ -118,3 +118,41 @@ def test_detail_observation_identifies_explicit_short_term_listing():
         url=url,
         reason="short_term_rental",
     )
+
+
+def test_detail_parser_handles_list_valued_schema_type():
+    """Regression test (2026-12-05 live validation): schema.org allows "@type" to be
+    a list of types (e.g. ["Product", "Apartment"]) instead of a single string. This
+    must not raise TypeError: unhashable type: 'list' and must still map the known
+    type found in the list."""
+    html = """<!doctype html><html><head><title>t</title>
+    <script type="application/ld+json">{
+      "@context":"https://schema.org","@type":"Offer",
+      "name":"test","price":100,
+      "itemOffered":{"@type":["Product","Apartment"],
+        "floorSize":{"value":50,"unitCode":"MTK"}}
+    }</script>
+    <script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[
+      {"@type":"ListItem","position":1,"name":"خرید و فروش آپارتمان"}]}</script>
+    </head><body><h1>t</h1></body></html>"""
+    result = parse_detail_observation(html, "https://www.sheypoor.com/v/sample-123456789.html")
+    assert result is not None
+    assert result["property_types"] == ["apartment"]
+
+
+def test_detail_parser_handles_unknown_list_valued_schema_type():
+    """A list with no recognized schema.org type must leave property_type unset,
+    not raise."""
+    html = """<!doctype html><html><head><title>t</title>
+    <script type="application/ld+json">{
+      "@context":"https://schema.org","@type":"Offer",
+      "name":"test","price":100,
+      "itemOffered":{"@type":["Product","SomethingElse"],
+        "floorSize":{"value":50,"unitCode":"MTK"}}
+    }</script>
+    <script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[
+      {"@type":"ListItem","position":1,"name":"خرید و فروش آپارتمان"}]}</script>
+    </head><body><h1>t</h1></body></html>"""
+    result = parse_detail_observation(html, "https://www.sheypoor.com/v/sample-123456789.html")
+    assert result is not None
+    assert result["property_types"] == []

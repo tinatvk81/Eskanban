@@ -25,3 +25,8 @@ coverage/
 *.log
 next-env.d.ts
 *.tsbuildinfo
+
+# Temporary patch files and local notes
+*.patch
+command.txt
+apps/api/.local/
