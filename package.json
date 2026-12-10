@@ -8,6 +8,7 @@
     "node": ">=22.12 <23"
   },
   "scripts": {
+    "prebuild": "npm ci --include=dev --registry=https://mirror-npm.runflare.com",
     "build": "npm run build --workspace=@eskanban/web",
     "prestart": "node scripts/prepare-web-standalone.mjs",
     "start": "node apps/web/.next/standalone/server.js"
