@@ -1,0 +1,15 @@
+{
+  "name": "eskanban-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.12 <23"
+  },
+  "scripts": {
+    "build": "npm run build --workspace=@eskanban/web",
+    "prestart": "node scripts/prepare-web-standalone.mjs",
+    "start": "node apps/web/.next/standalone/server.js"
+  }
+}
