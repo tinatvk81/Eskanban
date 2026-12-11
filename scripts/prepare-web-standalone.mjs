@@ -1,11 +1,27 @@
 import { access, cp, mkdir } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 const root = process.cwd();
+
 const webDir = path.join(root, "apps", "web");
-const standaloneDir = path.join(webDir, ".next", "standalone");
-const serverPath = path.join(standaloneDir, "server.js");
+
+const standaloneRoot = path.join(
+  webDir,
+  ".next",
+  "standalone"
+);
+
+// Actual Next.js standalone application directory in this monorepo.
+const standaloneAppDir = path.join(
+  standaloneRoot,
+  "apps",
+  "web"
+);
+
+const serverPath = path.join(
+  standaloneAppDir,
+  "server.js"
+);
 
 async function exists(filePath) {
   try {
@@ -17,45 +33,41 @@ async function exists(filePath) {
   }
 }
 
-// Build Next.js if the deployment system has not built it yet.
-if (!(await exists(serverPath))) {
-  const result = spawnSync(
-    "npm",
-    ["run", "build"],
-    {
-      cwd: root,
-      stdio: "inherit"
-    }
-  );
-
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
-}
-
 async function copyDirectory(source, destination) {
-  if (!(await exists(source))) return;
+  if (!(await exists(source))) {
+    console.log(`Skipping missing directory: ${source}`);
+    return;
+  }
 
   await mkdir(path.dirname(destination), {
-    recursive: true
+    recursive: true,
   });
 
   await cp(source, destination, {
     recursive: true,
-    force: true
+    force: true,
   });
+
+  console.log(`Copied: ${source}`);
 }
 
-// Next standalone does not include these assets automatically.
+// Do not rebuild during application startup.
+if (!(await exists(serverPath))) {
+  throw new Error(
+    `Next.js standalone server not found: ${serverPath}. ` +
+    "The application must be built before startup."
+  );
+}
+
+// Copy static assets into the nested application directory.
 await copyDirectory(
   path.join(webDir, ".next", "static"),
-  path.join(standaloneDir, ".next", "static")
+  path.join(standaloneAppDir, ".next", "static")
 );
 
 await copyDirectory(
   path.join(webDir, "public"),
-  path.join(standaloneDir, "public")
+  path.join(standaloneAppDir, "public")
 );
 
 console.log("Next.js standalone deployment is ready.");
