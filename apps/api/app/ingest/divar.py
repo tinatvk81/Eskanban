@@ -19,7 +19,7 @@ from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import quote, urljoin, urlparse
 
-from app.ingest.contracts import OutOfScopeListing
+from app.ingest.contracts import FetchDegraded, OutOfScopeListing
 
 BASE_URL = "https://divar.ir"
 # Must stay identical to app/domain/listing_urls.py::_DIVAR_TOKEN_RE so that an ad
@@ -403,13 +403,27 @@ def _parse_floor(value: str) -> tuple[int | None, int | None]:
     return (floor, None) if floor is not None else (None, None)
 
 
-def parse_detail_observation(html: str, url: str) -> dict[str, Any] | OutOfScopeListing | None:
+def parse_detail_observation(
+    html: str, url: str
+) -> dict[str, Any] | OutOfScopeListing | FetchDegraded | None:
     """Parse an in-scope ad or explicitly identify a known out-of-scope ad."""
     parser = _load_page(html)
     state = _preloaded_state(parser)
     if not state:
         return None
     post = (state.get("currentPost") or {}).get("post") or {}
+
+    # Divar occasionally serves an empty SSR "shell" for a detail URL instead
+    # of real post data -- observed as token=="" with no city and no sections,
+    # correlated with having already fetched a couple of detail pages in the
+    # same run (anti-bot rate limiting, not a parser bug). Treat this as a
+    # degraded fetch to retry next cycle, never as a confirmed removal.
+    if post.get("token") == "" and not post.get("city"):
+        degraded_id = external_id_from_path(urlparse(url).path)
+        if degraded_id:
+            return FetchDegraded(source="divar", external_id=degraded_id, url=url)
+        return None
+
     token = post.get("token")
     if not isinstance(token, str) or not _DIVAR_TOKEN_RE.fullmatch(token):
         token = external_id_from_path(urlparse(url).path)

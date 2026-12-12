@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import json
 from typing import Any
 
 import pytest
 
 from app.domain.listing_urls import external_id_from_url
-from app.ingest.contracts import OutOfScopeListing
+from app.ingest.contracts import FetchDegraded, OutOfScopeListing
 from app.ingest.divar import (
     BASE_URL,
     external_id_from_path,
@@ -566,3 +568,19 @@ def test_storage_amenity_does_not_overwrite_listing_title_or_property_type():
     assert raw["title"] == "آپارتمان فروشی ۷۵ متری"
     assert raw["property_types"] == ["apartment"]
     assert "storage" in raw["amenities"]
+
+
+def test_empty_shell_page_is_fetch_degraded_not_removed():
+    """A detail page served as an empty anti-bot shell (token=='', no city,
+    no sections) must be reported as FetchDegraded so the next ingestion
+    cycle retries it -- never silently dropped as None, never recorded as
+    a confirmed removal/out-of-scope listing."""
+    html = (Path(__file__).parent / "fixtures" / "ingestion" / "divar_empty_shell.html").read_text(
+        encoding="utf-8"
+    )
+    result = parse_detail_observation(
+        html, "https://divar.ir/v/رهن-و-اجاره-آپاتمان-طبقه-۳/wadQJaoM"
+    )
+    assert isinstance(result, FetchDegraded)
+    assert result.source == "divar"
+    assert result.external_id == "wadQJaoM"

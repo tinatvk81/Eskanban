@@ -20,6 +20,18 @@ class OutOfScopeListing:
 
 
 @dataclass(frozen=True, slots=True)
+class FetchDegraded:
+    """A detail page that Divar served as an empty/anti-bot shell instead of
+    real post data (token=='' and all sections empty). This is NOT a
+    confirmed out-of-scope listing: it should be retried on a later
+    ingestion cycle, not recorded as gone/removed."""
+
+    source: str
+    external_id: str
+    url: str
+
+
+@dataclass(frozen=True, slots=True)
 class FieldEvidence:
     """A compact observation supporting one extracted field; never stores page text/HTML."""
 

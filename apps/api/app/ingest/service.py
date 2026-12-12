@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db.models import SourceListing, SourceListingFieldEvidence
-from app.ingest.contracts import NormalizedListing, OutOfScopeListing
+from app.ingest.contracts import FetchDegraded, NormalizedListing, OutOfScopeListing
 
 _KEY_FIELDS = ("source", "external_id")
 _METADATA_FIELDS = {"observed_fields", "field_evidence"}
@@ -38,6 +38,7 @@ class IngestResult:
     updated: int
     restored: int
     marked_gone: int = 0
+    degraded: int = 0
 
 
 def _json_value(value: object) -> object:
@@ -107,6 +108,7 @@ def ingest_listings(
     listings: Iterable[NormalizedListing],
     *,
     out_of_scope: Iterable[OutOfScopeListing] = (),
+    degraded: Iterable[FetchDegraded] = (),
     now: datetime | None = None,
 ) -> IngestResult:
     """Upsert by source identity; missing fields preserve previous values.
@@ -176,12 +178,21 @@ def ingest_listings(
         if result.scalar_one_or_none() is not None:
             marked_gone += 1
 
+    # FetchDegraded records are not confirmed removals or valid listings --
+    # they never touch the database; they are only counted so the next
+    # scheduled cycle's retry behavior is visible in the run result.
+    degraded_count = 0
+    for _ in degraded:
+        seen += 1
+        degraded_count += 1
+
     return IngestResult(
         seen=seen,
         created=created,
         updated=updated,
         restored=restored,
         marked_gone=marked_gone,
+        degraded=degraded_count,
     )
 
 

@@ -127,7 +127,7 @@ def cmd_ingest(args: argparse.Namespace, _password: str) -> str:
     return (
         f"Ingested '{args.source}': seen={result.seen} created={result.created} "
         f"updated={result.updated} restored={result.restored} "
-        f"marked_gone={result.marked_gone} run={run_id}"
+        f"marked_gone={result.marked_gone} degraded={result.degraded} run={run_id}"
     )
 
 

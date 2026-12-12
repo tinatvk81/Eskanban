@@ -17,7 +17,7 @@ from collections.abc import Callable
 from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
 
-from app.ingest.contracts import OutOfScopeListing
+from app.ingest.contracts import FetchDegraded, OutOfScopeListing
 from app.ingest.divar import (
     _DETAIL_PATH_RE,
     BASE_URL,
@@ -161,8 +161,14 @@ class DivarConnector:
             if not robots.can_fetch(self._user_agent, quoted_divar_url(url)):
                 continue
             detail_html = self._get(url)
-            observation: dict | OutOfScopeListing | None = parse_detail_observation(
-                detail_html, url
+            observation: dict | OutOfScopeListing | FetchDegraded | None = (
+                parse_detail_observation(detail_html, url)
             )
             if observation is not None:
                 yield observation
+            if isinstance(observation, FetchDegraded):
+                # Divar served an empty anti-bot shell: further detail requests
+                # this cycle will almost certainly get the same shell. Stop
+                # now instead of burning the rest of this run's quota; the
+                # remaining listings are retried on the next scheduled cycle.
+                break
