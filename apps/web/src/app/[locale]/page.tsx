@@ -5,7 +5,13 @@ import { ApiStatus } from "@/components/ApiStatus";
 import { Topbar } from "@/components/Topbar";
 import { isLocale } from "@/i18n/config";
 import { getMessages } from "@/i18n/getMessages";
-
+import type { Metadata } from "next";
+export const metadata: Metadata = {
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
 export default async function Home({
   params,
 }: {
