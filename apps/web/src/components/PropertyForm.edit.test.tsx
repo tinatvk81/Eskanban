@@ -60,7 +60,7 @@ beforeEach(() => {
   fetchMock.mockImplementation(async (url: string, init?: { method?: string }) => {
     const u = String(url);
     if (u.startsWith("/api/geo/cities")) return { ok: true, status: 200, json: async () => [edit.city] };
-    if (u.startsWith("/api/geo/districts")) return { ok: true, status: 200, json: async () => [] };
+    if (u.startsWith("/api/listings/collected/districts")) return { ok: true, status: 200, json: async () => [] };
     if (u === `/api/properties/${ID}` && init?.method === "PUT") {
       return { ok: putResult.ok, status: putResult.status, json: async () => putResult.body };
     }

@@ -497,7 +497,14 @@ def adopt_collected_listing(
 
 
 
-def list_collected_districts(session: Session, city_id: int) -> list[str]:
+def list_collected_districts(
+    session: Session,
+    city_id: int,
+    *,
+    query: str | None = None,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[str]:
     """Return distinct non-empty districts observed in collected source listings."""
     rows = session.scalars(
         select(func.trim(SourceListing.district))
@@ -516,7 +523,16 @@ def list_collected_districts(session: Session, city_id: int) -> list[str]:
         key = normalize_text(district)
         if key:
             unique.setdefault(key, district)
-    return list(unique.values())
+
+    values = list(unique.values())
+
+    if query:
+        normalized_query = normalize_text(query)
+        if normalized_query:
+            values = [v for v in values if normalize_text(v).startswith(normalized_query)]
+
+    safe_limit = min(max(limit, 1), 100)
+    return values[offset : offset + safe_limit]
 
 
 def list_neighborhood_preferences(

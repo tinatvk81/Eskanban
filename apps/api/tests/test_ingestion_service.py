@@ -58,6 +58,34 @@ def test_creates_new_listing(clean, system):
     assert row.is_gone is False and row.gone_at is None
 
 
+def test_resolves_city_id_for_mashhad_city_name(clean, system, city_ids):
+    """city_id is never supplied by a connector; it must be resolved here by
+    an exact match on city_name, scoped to Mashhad for now."""
+    ingest_listings(system, [_item(city_name="مشهد")], now=T1)
+    row = _get(system)
+    assert row.city_id == city_ids["mashhad"]
+
+
+def test_does_not_guess_city_id_for_an_unmatched_city_name(clean, system, city_ids):
+    """A city_name that is not an exact, known match (e.g. a non-Mashhad
+    city that slipped through a connector with no scope guard) must never
+    be assigned a city_id -- no fuzzy matching, no fallback city."""
+    ingest_listings(system, [_item(city_name="اندیشه")], now=T1)
+    row = _get(system)
+    assert row.city_id is None
+
+
+def test_city_id_self_heals_on_a_pre_existing_row(clean, system, city_ids):
+    """A row ingested before this resolution existed (city_id left NULL)
+    must pick up city_id on its next ordinary ingestion cycle, without a
+    separate backfill, as long as it is seen again."""
+    ingest_listings(system, [_item(city_name=None)], now=T1)
+    assert _get(system).city_id is None
+
+    ingest_listings(system, [_item(city_name="مشهد")], now=T2)
+    assert _get(system).city_id == city_ids["mashhad"]
+
+
 def test_updates_existing_listing_and_keeps_first_seen(clean, system):
     ingest_listings(system, [_item()], now=T1)
     result = ingest_listings(system, [_item(title="New title", price_total=2_000_000)], now=T2)

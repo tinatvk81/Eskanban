@@ -326,6 +326,13 @@ def parse_detail_observation(html: str, url: str) -> dict[str, Any] | OutOfScope
     district = address.get("addressLocality") if isinstance(address, dict) else None
     if not city:
         city = next((x for x in breadcrumbs if x == "مشهد"), None)
+    if city != "مشهد":
+        return OutOfScopeListing(
+            source="sheypoor",
+            external_id=external_id,
+            url=url,
+            reason="outside_mashhad_scope",
+        )
 
     raw: dict[str, Any] = {
         "external_id": external_id,

@@ -15,7 +15,8 @@ def _detail_html(*, category: str = "خرید و فروش خانه و آپارت
     "price":1000000000,"itemOffered":{{"@type":"Apartment","floorSize":{{"value":60}},
     "additionalProperty":[{{"name":"Property type (fa)","value":"آپارتمان"}}]}}
     }}</script><script type="application/ld+json">{{"@type":"BreadcrumbList",
-    "itemListElement":[{{"@type":"ListItem","name":"{category}"}}]}}</script>
+    "itemListElement":[{{"@type":"ListItem","name":"مشهد"}},
+    {{"@type":"ListItem","name":"{category}"}}]}}</script>
     </head><body><h1>آپارتمان نمونه</h1></body></html>'''
 
 

@@ -126,12 +126,15 @@ def list_collected_sources(ctx: AuthContext = Depends(get_context)):
 @router.get("/collected/districts", response_model=list[str])
 def collected_districts(
     city_id: int = Query(ge=1),
+    q: str | None = Query(default=None, max_length=80),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=1_000_000),
     db: Session = Depends(get_data_db),
     ctx: AuthContext = Depends(get_context),
 ):
     if db.get(City, city_id) is None:
         return []
-    return svc.list_collected_districts(db, city_id)
+    return svc.list_collected_districts(db, city_id, query=q, limit=limit, offset=offset)
 
 
 @router.get(

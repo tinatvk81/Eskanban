@@ -13,7 +13,7 @@ from sqlalchemy import delete, func, literal_column, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.db.models import SourceListing, SourceListingFieldEvidence
+from app.db.models import City, SourceListing, SourceListingFieldEvidence
 from app.ingest.contracts import FetchDegraded, NormalizedListing, OutOfScopeListing
 
 _KEY_FIELDS = ("source", "external_id")
@@ -122,6 +122,16 @@ def ingest_listings(
     active_keys: set[tuple[str, str]] = set()
     out_of_scope_items = list(out_of_scope)
 
+    # city_id is never set by connectors (they only observe city_name as free
+    # text) and is resolved here by an exact name match against `cities`,
+    # never a fuzzy guess. Scoped to Mashhad only for now: every connector
+    # that currently feeds this function already rejects non-Mashhad
+    # listings as out-of-scope before reaching here, so this lookup cannot
+    # misattribute a listing to the wrong city. Extend this mapping (or
+    # resolve from a city slug instead of a bare name) if a second city is
+    # ever added.
+    mashhad_id = session.scalar(select(City.id).where(City.name == "مشهد"))
+
     for item in listings:
         seen += 1
         active_keys.add((item.source, item.external_id))
@@ -133,8 +143,12 @@ def ingest_listings(
         ).one_or_none()
         was_gone = bool(existing.is_gone) if existing else False
 
+        row = _row(item)
+        if row.get("city_id") is None and mashhad_id is not None and row.get("city_name") == "مشهد":
+            row["city_id"] = mashhad_id
+
         stmt = insert(SourceListing).values(
-            **_row(item),
+            **row,
             first_seen_at=moment,
             last_seen_at=moment,
             is_gone=False,
@@ -145,6 +159,12 @@ def ingest_listings(
             for name in _observed_fields(item)
             if name not in _KEY_FIELDS
         }
+        if "city_id" in row:
+            # Not necessarily declared as "observed" by the connector, but
+            # always safe to (re)apply on an existing row too, so a row
+            # ingested before this resolution existed self-heals on its
+            # next ingestion cycle instead of staying permanently NULL.
+            update_values["city_id"] = stmt.excluded.city_id
         update_values.update(last_seen_at=moment, is_gone=False, gone_at=None)
         stmt = stmt.on_conflict_do_update(
             index_elements=list(_KEY_FIELDS), set_=update_values

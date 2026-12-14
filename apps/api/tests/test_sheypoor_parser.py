@@ -12,6 +12,7 @@ def _detail(
     area: int = 55,
     property_type: str = "آپارتمان",
     extra: str = "",
+    city: str = "مشهد",
 ) -> str:
     return f'''<!doctype html><html><head><title>آگهی نمونه</title>
     <script type="application/ld+json">{{
@@ -19,14 +20,14 @@ def _detail(
       "url":"https://www.sheypoor.com/v/sample-123456789.html",
       "name":"آگهی نمونه","price":2250000000,"priceCurrency":"toman","category":"forSale",
       "itemOffered":{{"@type":"Apartment","floorSize":{{"value":{area},"unitCode":"MTK"}},
-        "numberOfRooms":"2","address":{{"addressRegion":"مشهد","addressLocality":"بلوار نمونه"}},
+        "numberOfRooms":"2","address":{{"addressRegion":"{city}","addressLocality":"بلوار نمونه"}},
         "amenityFeature":[{{"@type":"LocationFeatureSpecification","name":"Parking","value":true}}],
         "additionalProperty":[
           {{"@type":"PropertyValue","name":"Property type (fa)","value":"{property_type}"}}]}}
     }}</script>
     <script type="application/ld+json">{{"@type":"BreadcrumbList","itemListElement":[
       {{"@type":"ListItem","position":1,"name":"خراسان رضوی"}},
-      {{"@type":"ListItem","position":2,"name":"مشهد"}},
+      {{"@type":"ListItem","position":2,"name":"{city}"}},
       {{"@type":"ListItem","position":3,"name":"املاک"}},
       {{"@type":"ListItem","position":4,"name":"{category}"}}]}}</script>
     </head><body><h1>آگهی نمونه</h1><a href="https://www.sheypoor.com/users/abc123">{seller}</a>
@@ -120,6 +121,17 @@ def test_detail_observation_identifies_explicit_short_term_listing():
     )
 
 
+def test_detail_observation_rejects_non_mashhad_city():
+    url = "https://www.sheypoor.com/v/sample-123456789.html"
+    result = parse_detail_observation(_detail(city="اندیشه"), url)
+    assert result == OutOfScopeListing(
+        source="sheypoor",
+        external_id="123456789",
+        url=url,
+        reason="outside_mashhad_scope",
+    )
+
+
 def test_detail_parser_handles_list_valued_schema_type():
     """Regression test (2026-12-05 live validation): schema.org allows "@type" to be
     a list of types (e.g. ["Product", "Apartment"]) instead of a single string. This
@@ -133,7 +145,8 @@ def test_detail_parser_handles_list_valued_schema_type():
         "floorSize":{"value":50,"unitCode":"MTK"}}
     }</script>
     <script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[
-      {"@type":"ListItem","position":1,"name":"خرید و فروش آپارتمان"}]}</script>
+      {"@type":"ListItem","position":1,"name":"مشهد"},
+      {"@type":"ListItem","position":2,"name":"خرید و فروش آپارتمان"}]}</script>
     </head><body><h1>t</h1></body></html>"""
     result = parse_detail_observation(html, "https://www.sheypoor.com/v/sample-123456789.html")
     assert result is not None
@@ -151,7 +164,8 @@ def test_detail_parser_handles_unknown_list_valued_schema_type():
         "floorSize":{"value":50,"unitCode":"MTK"}}
     }</script>
     <script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[
-      {"@type":"ListItem","position":1,"name":"خرید و فروش آپارتمان"}]}</script>
+      {"@type":"ListItem","position":1,"name":"مشهد"},
+      {"@type":"ListItem","position":2,"name":"خرید و فروش آپارتمان"}]}</script>
     </head><body><h1>t</h1></body></html>"""
     result = parse_detail_observation(html, "https://www.sheypoor.com/v/sample-123456789.html")
     assert result is not None

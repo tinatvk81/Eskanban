@@ -16,10 +16,9 @@ export default defineConfig({
     testTimeout: 180_000,
     hookTimeout: 180_000,
     teardownTimeout: 60_000,
-    // Reuse a single forked process across all test files instead of
-    // spawning a fresh worker (and paying the cold jsdom-import I/O cost)
-    // per file/run. This does not change test isolation semantics within
-    // a single vitest invocation -- it only avoids repeated worker spawns.
-    pool: "forks",
+    // Run test files in isolated VM contexts using a single worker thread.
+    // This avoids repeated fork startup costs on the WSL mounted filesystem.
+    pool: "vmThreads",
+    maxWorkers: 1,
   },
 });

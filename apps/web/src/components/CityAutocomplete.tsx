@@ -267,7 +267,7 @@ export function CityAutocomplete({
         }
 
         const response = await fetch(
-          `/api/geo/districts?${params.toString()}`,
+          `/api/listings/collected/districts?${params.toString()}`,
           {
             method: "GET",
             cache: "no-store",
