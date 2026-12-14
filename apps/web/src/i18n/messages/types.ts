@@ -278,6 +278,9 @@ export type Messages = {
     };
     statusLabel: { new: string; dismissed: string; converted: string };
     dismiss: string;
+    pin: string;
+    unpin: string;
+    pinning: string;
     dismissReasonLabel: string;
     dismissReasonPlaceholder: string;
     confirmDismiss: string;

@@ -53,6 +53,7 @@ export type ListingRow = {
   converted_property_id: string | null;
   assigned_user_id: string;
   assigned_user_name: string;
+  is_pinned: boolean;
 };
 
 export type ListingPage = {

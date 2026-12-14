@@ -846,11 +846,16 @@ def test_district_suggestions_come_from_the_agency_itself(db, world, make_agency
     _create(db, world, world["adv1"], district="وکیل‌آباد")
     _create(db, world, world["adv1"], district="وکیل‌آباد")
     _create(db, world, world["adv1"], district="سجاد")
+    _create(db, world, world["adv1"], district="نام محله آزمایشی")
     with _sess(db, world) as s:
-        assert svc.suggest_districts(s, city_id=c, query=None)[0] == "وکیل‌آباد"
-        assert svc.suggest_districts(s, city_id=c, query="سج") == ["سجاد"]
+        suggestions = svc.suggest_districts(s, city_id=c, query=None)
+        assert suggestions[0] == "وکیل‌آباد"
+        assert "سجاد" in svc.suggest_districts(s, city_id=c, query="سج")
     with tenant_session(world["other_aid"], engine=db) as s:
-        assert svc.suggest_districts(s, city_id=c, query=None) == []
+        # The curated city catalog is shared, but agency-observed property names are not.
+        suggestions = svc.suggest_districts(s, city_id=c, query="سج")
+        assert "سجاد" in suggestions
+        assert "نام محله آزمایشی" not in suggestions
 
 
 def test_document_dimensions_are_stored_and_tracked_in_history(db, world):

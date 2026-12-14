@@ -233,3 +233,52 @@ def test_reassigning_one_agency_inbox_does_not_change_the_same_global_ad_in_anot
     assert agency_b_item["id"] == second.json()["id"]
     assert agency_b_item["assigned_user_id"] == str(advisor_b["user_id"])
     assert agency_b_item["status"] == "new"
+
+
+def test_pins_are_personal_private_and_sort_first(client, make_agency, make_advisor):
+    agency = make_agency("listing-personal-pins")
+    advisor_a = make_advisor(agency, name="Advisor A")
+    advisor_b = make_advisor(agency, name="Advisor B")
+    token_a = login(client, advisor_a["phone"])
+    token_b = login(client, advisor_b["phone"])
+    manager_token = login(client, agency["phone"])
+
+    first = _add(client, token_a, "personal-pin-first")
+    second = _add(client, token_a, "personal-pin-second")
+    other = _add(client, token_b, "personal-pin-other")
+
+    pinned = client.post(f"{BASE}/{first['id']}/pin", headers=auth(token_a))
+    assert pinned.status_code == 200, pinned.text
+    assert pinned.json()["is_pinned"] is True
+
+    own = client.get(BASE, headers=auth(token_a)).json()
+    assert own["items"][0]["id"] == first["id"]
+    assert own["items"][0]["is_pinned"] is True
+    assert all(item["id"] != other["id"] for item in own["items"])
+
+    assert client.post(f"{BASE}/{first['id']}/pin", headers=auth(token_b)).status_code == 404
+    assert client.post(f"{BASE}/{first['id']}/unpin", headers=auth(token_b)).status_code == 404
+    assert client.post(f"{BASE}/{second['id']}/pin", headers=auth(manager_token)).status_code == 403
+
+    unpinned = client.post(f"{BASE}/{first['id']}/unpin", headers=auth(token_a))
+    assert unpinned.status_code == 200, unpinned.text
+    assert unpinned.json()["is_pinned"] is False
+    assert client.get(BASE, headers=auth(token_a)).json()["items"][0]["id"] == second["id"]
+
+
+def test_reassignment_does_not_transfer_an_advisors_pin(client, make_agency, make_advisor):
+    agency = make_agency("listing-pin-reassignment")
+    advisor_a = make_advisor(agency, name="Advisor A")
+    advisor_b = make_advisor(agency, name="Advisor B")
+    token_a = login(client, advisor_a["phone"])
+    token_b = login(client, advisor_b["phone"])
+    manager_token = login(client, agency["phone"])
+    item = _add(client, token_a, "pin-reassigned-item")
+    assert client.post(f"{BASE}/{item['id']}/pin", headers=auth(token_a)).status_code == 200
+    reassigned = client.post(
+        f"{BASE}/{item['id']}/assign",
+        headers=auth(manager_token),
+        json={"assigned_user_id": str(advisor_b["user_id"])},
+    )
+    assert reassigned.status_code == 200, reassigned.text
+    assert client.get(BASE, headers=auth(token_b)).json()["items"][0]["is_pinned"] is False

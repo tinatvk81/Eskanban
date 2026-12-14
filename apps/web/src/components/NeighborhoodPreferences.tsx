@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CityPicker } from "@/components/CityPicker";
 import type { Messages } from "@/i18n/messages/types";
-
+import { fetchAllCollectedDistricts } from "@/lib/collectedDistricts";
 type PreferenceMode = "include" | "exclude";
 
 type Preference = {
@@ -40,37 +40,43 @@ export function NeighborhoodPreferences({ messages: t }: Props) {
   const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    const controller = new AbortController();
+useEffect(() => {
+  if (selectedCityId === null) {
+    setDistricts([]);
+    setSelectedDistrict("");
+    return;
+  }
 
-    async function loadPreferences() {
-      setLoading(true);
-      setLoadError(false);
+  const controller = new AbortController();
 
-      try {
-        const response = await fetch("/api/listings/neighborhood-preferences", {
-          method: "GET",
-          cache: "no-store",
-          signal: controller.signal,
-        });
+  async function loadDistricts() {
+    setDistrictsLoading(true);
+    setDistricts([]);
+    setSelectedDistrict("");
 
-        if (!response.ok) throw new Error("preferences_load_failed");
+    try {
+      const options = await fetchAllCollectedDistricts(
+        selectedCityId!,
+        controller.signal,
+      );
 
-        const payload = (await response.json()) as { items?: Preference[] };
-        setItems(Array.isArray(payload.items) ? payload.items : []);
-      } catch {
-        if (!controller.signal.aborted) setLoadError(true);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
+      if (!controller.signal.aborted) {
+        setDistricts(options);
       }
+    } catch {
+      if (!controller.signal.aborted) setLoadError(true);
+    } finally {
+      if (!controller.signal.aborted) setDistrictsLoading(false);
     }
+  }
 
-    void loadPreferences();
-    return () => controller.abort();
-  }, []);
+  void loadDistricts();
+  return () => controller.abort();
+}, [selectedCityId]);
 
   useEffect(() => {
     if (selectedCityId === null) {
+      const cityId = selectedCityId;
       setDistricts([]);
       setSelectedDistrict("");
       return;

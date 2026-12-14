@@ -138,6 +138,7 @@ def test_collected_districts_are_discovered_from_source_listings(
 
     create_source_listing(db, city_ids["mashhad"], "هاشمیه")
     create_source_listing(db, city_ids["mashhad"], "هنرستان")
+    create_source_listing(db, city_ids["mashhad"], "نام محله خارج از کاتالوگ")
     create_source_listing(db, city_ids["tehran"], "ونک")
 
     response = client.get(
@@ -146,7 +147,9 @@ def test_collected_districts_are_discovered_from_source_listings(
     )
 
     assert response.status_code == 200, response.text
-    assert set(response.json()) == {"هاشمیه", "هنرستان"}
+    assert {"هاشمیه", "هنرستان", "نام محله خارج از کاتالوگ"}.issubset(
+        set(response.json())
+    )
     assert "ونک" not in response.json()
 
 
@@ -176,3 +179,16 @@ def test_duplicate_normalized_district_is_rejected(
     )
 
     assert response.status_code == 422, response.text
+
+
+def test_collected_district_suggestions_include_curated_city_catalog(
+    client, make_agency, city_ids
+):
+    agency = make_agency("collected-mashhad-catalog")
+    token = login(client, agency["phone"])
+    response = client.get(
+        BASE + f"/collected/districts?city_id={city_ids['mashhad']}&q=حج",
+        headers=auth(token),
+    )
+    assert response.status_code == 200, response.text
+    assert "حجاب" in response.json()

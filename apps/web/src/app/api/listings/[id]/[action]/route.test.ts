@@ -55,6 +55,17 @@ describe("POST /api/listings/[id]/[action]", () => {
     );
   });
 
+  it("forwards personal pin actions without a request body", async () => {
+    getSessionToken.mockResolvedValue("session-token");
+    apiFetch.mockResolvedValue({ ok: true, status: 200, data: { is_pinned: true } });
+    const response = await POST(request("pin"), params("pin"));
+    expect(response.status).toBe(200);
+    expect(apiFetch).toHaveBeenCalledWith(
+      `/api/v1/listings/${LISTING_ID}/pin`,
+      { method: "POST", token: "session-token", body: undefined },
+    );
+  });
+
   it("forwards a validated assignment target", async () => {
     getSessionToken.mockResolvedValue("session-token");
     apiFetch.mockResolvedValue({ ok: true, status: 200, data: { assigned_user_id: USER_ID } });

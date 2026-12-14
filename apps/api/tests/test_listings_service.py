@@ -10,12 +10,6 @@ def test_conversion_prefills_all_extracted_property_fields_and_respects_explicit
 ):
     listing_id = uuid4()
     property_id = uuid4()
-    inbox = SimpleNamespace(
-        source_listing_id=listing_id,
-        status="new",
-        converted_property_id=None,
-        assigned_user_id=uuid4(),
-    )
     listing = SimpleNamespace(
         id=listing_id,
         source="sheypoor",
@@ -57,8 +51,19 @@ def test_conversion_prefills_all_extracted_property_fields_and_respects_explicit
         delivery_date=None,
         payment_terms=None,
     )
+    inbox = SimpleNamespace(
+        id=uuid4(),
+        source_listing_id=listing_id,
+        status="new",
+        converted_property_id=None,
+        assigned_user_id=uuid4(),
+    )
+
+    executed_statements = []
+
     session = SimpleNamespace(
         get=lambda model, _id: inbox if model.__name__ == "ListingInbox" else listing,
+        execute=lambda statement: executed_statements.append(statement),
         flush=lambda: None,
     )
     captured = {}
@@ -92,3 +97,4 @@ def test_conversion_prefills_all_extracted_property_fields_and_respects_explicit
     assert prop.source_url == listing.url
     assert inbox.status == "converted"
     assert inbox.converted_property_id == property_id
+    assert len(executed_statements) == 1

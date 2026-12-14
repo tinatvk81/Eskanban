@@ -45,6 +45,7 @@ function makeRow(over: Partial<ListingRow> = {}): ListingRow {
     converted_property_id: null,
     assigned_user_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     assigned_user_name: "Advisor A",
+    is_pinned: false,
     ...over,
   } as unknown as ListingRow;
 }
@@ -110,6 +111,32 @@ describe("ListingsTable rendering", () => {
     renderTable([makeRow({ status: "dismissed" })]);
     expect(screen.queryByRole("button", { name: l.dismiss })).toBeNull();
     expect(screen.queryByRole("button", { name: l.convert })).toBeNull();
+  });
+});
+
+describe("ListingsTable personal pin", () => {
+  it("pins and unpins only from the advisor inbox", async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    const row = makeRow();
+    renderTable([row]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: l.pin }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(fetchMock.mock.calls[0][0]).toBe(`/api/listings/${row.id}/pin`);
+    expect(fetchMock.mock.calls[0][1].method).toBe("POST");
+
+    fetchMock.mockClear();
+    refresh.mockClear();
+    cleanup();
+    renderTable([makeRow({ is_pinned: true })]);
+    await user.click(screen.getByRole("button", { name: l.unpin }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(fetchMock.mock.calls[0][0]).toBe(`/api/listings/${row.id}/unpin`);
+  });
+
+  it("does not offer personal pin controls to managers", () => {
+    renderTable([makeRow()], { isManager: true });
+    expect(screen.queryByRole("button", { name: l.pin })).toBeNull();
   });
 });
 

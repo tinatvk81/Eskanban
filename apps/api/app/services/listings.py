@@ -12,6 +12,8 @@ from app.db.models import (
     City,
     ListingInbox,
     ListingInboxEvent,
+    ListingInboxPin,
+    Neighborhood,
     NeighborhoodPreference,
     Role,
     SourceListing,
@@ -183,12 +185,73 @@ def list_listings(
     if status:
         stmt = stmt.where(ListingInbox.status == status)
         count_stmt = count_stmt.where(ListingInbox.status == status)
+    pinned = (
+        exists(
+            select(1).where(
+                ListingInboxPin.listing_inbox_id == ListingInbox.id,
+                ListingInboxPin.user_id == actor.user_id,
+            )
+        )
+        if actor.role is not Role.MANAGER
+        else None
+    )
     total = session.scalar(count_stmt) or 0
+    ordering = [ListingInbox.created_at.desc(), ListingInbox.id]
+    if pinned is not None:
+        ordering.insert(0, pinned.desc())
     rows = session.execute(
-        stmt.order_by(ListingInbox.created_at.desc(), ListingInbox.id)
+        stmt.order_by(*ordering)
         .offset((page - 1) * page_size).limit(page_size)
     ).all()
     return rows, total
+
+
+def set_listing_pin(
+    session: Session, actor: AuthContext, listing_inbox_id: uuid.UUID, *, pinned: bool
+) -> tuple[ListingInbox, SourceListing]:
+    """Create/remove only the authenticated advisor's personal pin."""
+    if actor.role is not Role.ADVISOR:
+        raise Forbidden("only an advisor can pin their own listings")
+    inbox = _get_inbox(session, listing_inbox_id, actor)
+    if inbox.assigned_user_id != actor.user_id:
+        raise ListingNotFound("listing not found")
+    if inbox.status != "new":
+        raise InvalidInput("only active listings can be pinned")
+    existing = session.scalar(
+        select(ListingInboxPin).where(
+            ListingInboxPin.listing_inbox_id == inbox.id,
+            ListingInboxPin.user_id == actor.user_id,
+        )
+    )
+    if pinned and existing is None:
+        session.add(
+            ListingInboxPin(
+                agency_id=actor.agency_id,
+                listing_inbox_id=inbox.id,
+                user_id=actor.user_id,
+            )
+        )
+        session.flush()
+    elif not pinned and existing is not None:
+        session.delete(existing)
+        session.flush()
+    listing = session.get(SourceListing, inbox.source_listing_id)
+    return inbox, listing
+
+
+def list_pinned_inbox_ids(
+    session: Session, actor: AuthContext, inbox_ids: list[uuid.UUID]
+) -> set[uuid.UUID]:
+    if actor.role is not Role.ADVISOR or not inbox_ids:
+        return set()
+    return set(
+        session.scalars(
+            select(ListingInboxPin.listing_inbox_id).where(
+                ListingInboxPin.user_id == actor.user_id,
+                ListingInboxPin.listing_inbox_id.in_(inbox_ids),
+            )
+        ).all()
+    )
 
 
 def dismiss_listing(
@@ -204,6 +267,9 @@ def dismiss_listing(
     if not cleaned_reason or len(cleaned_reason) > 1000:
         raise InvalidInput("rejection reason must be 1-1000 characters")
     inbox.status = "dismissed"
+    session.execute(
+        delete(ListingInboxPin).where(ListingInboxPin.listing_inbox_id == inbox.id)
+    )
     _record_event(
         session,
         actor,
@@ -233,6 +299,9 @@ def reassign_listing(
         raise UserNotFound("user not found")
     if inbox.assigned_user_id != assignee.id:
         previous_id = inbox.assigned_user_id
+        session.execute(
+            delete(ListingInboxPin).where(ListingInboxPin.listing_inbox_id == inbox.id)
+        )
         inbox.assigned_user_id = assignee.id
         # A new owner receives a fresh work item; the rejection event remains immutable.
         if inbox.status == "dismissed":
@@ -329,6 +398,9 @@ def convert_listing(
 
     inbox.status = "converted"
     inbox.converted_property_id = prop.id
+    session.execute(
+        delete(ListingInboxPin).where(ListingInboxPin.listing_inbox_id == inbox.id)
+    )
     session.flush()
     return prop
 
@@ -505,7 +577,12 @@ def list_collected_districts(
     limit: int = 20,
     offset: int = 0,
 ) -> list[str]:
-    """Return distinct non-empty districts observed in collected source listings."""
+    """Return curated city neighborhoods plus districts observed in source listings."""
+    catalog_rows = session.scalars(
+        select(Neighborhood.name)
+        .where(Neighborhood.city_id == city_id)
+        .order_by(Neighborhood.name)
+    ).all()
     rows = session.scalars(
         select(func.trim(SourceListing.district))
         .where(
@@ -519,7 +596,9 @@ def list_collected_districts(
 
     # Avoid showing visually equivalent district names more than once.
     unique: dict[str, str] = {}
-    for district in rows:
+    # Prefer neighborhoods observed in actual collected listings.
+# Curated catalog entries remain available after observed districts.
+    for district in [*rows, *catalog_rows]:
         key = normalize_text(district)
         if key:
             unique.setdefault(key, district)

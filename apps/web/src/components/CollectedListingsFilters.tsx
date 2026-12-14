@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/types";
 import type { VocabMap } from "@/lib/propertyTypes";
 import type { CollectedSource } from "@/lib/collectedSources";
-
+import { fetchAllCollectedDistricts } from "@/lib/collectedDistricts";
 type Props = {
   locale: Locale;
   messages: Messages["listings"]["collected"];
@@ -40,26 +40,27 @@ export function CollectedListingsFilters({
   const [districts, setDistricts] = useState<string[]>([]);
   const [districtsLoading, setDistrictsLoading] = useState(false);
 
-  useEffect(() => {
-    if (selectedCityId === null) {
-      setDistricts([]);
-      return;
-    }
-    const controller = new AbortController();
-    setDistrictsLoading(true);
-    fetch(`/api/listings/collected/districts?city_id=${selectedCityId}`, {
-      signal: controller.signal,
-      cache: "no-store",
+useEffect(() => {
+  if (selectedCityId === null) {
+    setDistricts([]);
+    return;
+  }
+
+  const controller = new AbortController();
+  setDistrictsLoading(true);
+
+  fetchAllCollectedDistricts(selectedCityId, controller.signal)
+    .then((items) => setDistricts(items))
+    .catch(() => {
+      if (!controller.signal.aborted) setDistricts([]);
     })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("districts_unavailable");
-        return (await response.json()) as string[];
-      })
-      .then((items) => setDistricts(items))
-      .catch(() => { if (!controller.signal.aborted) setDistricts([]); })
-      .finally(() => { if (!controller.signal.aborted) setDistrictsLoading(false); });
-    return () => controller.abort();
-  }, [selectedCityId]);
+    .finally(() => {
+      if (!controller.signal.aborted) setDistrictsLoading(false);
+    });
+
+  return () => controller.abort();
+}, [selectedCityId]);
+
 
   const dealTypes = vocab.deal_types ?? [];
   const propertyTypes = vocab.property_types ?? [];

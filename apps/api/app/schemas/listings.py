@@ -63,6 +63,7 @@ class ListingOut(BaseModel):
     converted_property_id: uuid.UUID | None
     assigned_user_id: uuid.UUID
     assigned_user_name: str
+    is_pinned: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -173,7 +174,6 @@ class CollectedListingPage(BaseModel):
     page: int
     page_size: int
     total_pages: int
-
 
 
 class NeighborhoodPreferenceIn(BaseModel):

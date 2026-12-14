@@ -132,6 +132,16 @@ export function ListingsTable({ rows, vocab, locale, t, users = [], isManager = 
     if (message) setActionError(message);
   }
 
+  async function togglePin(row: ListingRow) {
+    setBusyId(row.id);
+    setActionError(null);
+    const result = await call(row.id, row.is_pinned ? "unpin" : "pin");
+    setBusyId(null);
+    if (result.ok) { router.refresh(); return; }
+    const message = await handleFailure(result.status, result.code);
+    if (message) setActionError(message);
+  }
+
   async function assign(id: string, currentAssigneeId: string) {
     const assignedUserId = assignments[id] ?? currentAssigneeId;
     if (assignedUserId === currentAssigneeId) return;
@@ -209,6 +219,11 @@ export function ListingsTable({ rows, vocab, locale, t, users = [], isManager = 
               <td data-label={l.columns.actions}>
                 {row.status === "new" ? (
                   <div className="files-actions">
+                    {!isManager ? (
+                      <button type="button" className={row.is_pinned ? "files-btn files-btn--primary" : "files-btn"} disabled={busyId === row.id} aria-pressed={row.is_pinned} onClick={() => void togglePin(row)}>
+                        {busyId === row.id ? l.pinning : row.is_pinned ? l.unpin : l.pin}
+                      </button>
+                    ) : null}
                     <button type="button" className="files-btn" disabled={busyId === row.id} onClick={() => { setRejectId(rejectId === row.id ? null : row.id); setRejectReason(""); }}>
                       {l.dismiss}
                     </button>

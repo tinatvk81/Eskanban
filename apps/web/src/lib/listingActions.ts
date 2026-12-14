@@ -29,6 +29,12 @@ export function buildListingActionRequest(
   const base = `/api/v1/listings/${id}`;
 
   switch (action) {
+    case "pin":
+      return { ok: true, path: `${base}/pin` };
+
+    case "unpin":
+      return { ok: true, path: `${base}/unpin` };
+
     case "dismiss": {
       const body = isRecord(raw) ? raw : {};
       const reason = body.reason;

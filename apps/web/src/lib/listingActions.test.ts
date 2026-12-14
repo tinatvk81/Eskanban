@@ -10,6 +10,13 @@ describe("buildListingActionRequest", () => {
     if (!result.ok) expect(result.status).toBe(404);
   });
 
+  it("builds personal pin and unpin requests", () => {
+    const pin = buildListingActionRequest(VALID_ID, "pin", undefined);
+    const unpin = buildListingActionRequest(VALID_ID, "unpin", undefined);
+    expect(pin).toMatchObject({ ok: true, path: `/api/v1/listings/${VALID_ID}/pin` });
+    expect(unpin).toMatchObject({ ok: true, path: `/api/v1/listings/${VALID_ID}/unpin` });
+  });
+
   it("builds a dismiss request with a required reason", () => {
     const result = buildListingActionRequest(VALID_ID, "dismiss", { reason: "  not suitable  " });
     expect(result.ok).toBe(true);

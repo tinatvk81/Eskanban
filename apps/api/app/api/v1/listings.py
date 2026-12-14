@@ -34,7 +34,7 @@ DEAL_TYPE_PATTERN = "^(" + "|".join(keys(DEAL_TYPES)) + ")$"
 PROPERTY_TYPE_PATTERN = "^(" + "|".join(keys(PROPERTY_TYPES)) + ")$"
 
 
-def _to_out(db: Session, inbox, listing) -> ListingOut:
+def _to_out(db: Session, inbox, listing, *, is_pinned: bool = False) -> ListingOut:
     assignee = db.get(User, inbox.assigned_user_id)
     return ListingOut(
         id=inbox.id,
@@ -89,6 +89,7 @@ def _to_out(db: Session, inbox, listing) -> ListingOut:
         converted_property_id=inbox.converted_property_id,
         assigned_user_id=inbox.assigned_user_id,
         assigned_user_name=assignee.full_name if assignee else "—",
+        is_pinned=is_pinned,
     )
 
 
@@ -286,7 +287,8 @@ def adopt_collected(
 ):
     inbox, listing = svc.adopt_collected_listing(db, ctx, listing_id)
     db.commit()
-    return _to_out(db, inbox, listing)
+    pinned_ids = svc.list_pinned_inbox_ids(db, ctx, [inbox.id])
+    return _to_out(db, inbox, listing, is_pinned=inbox.id in pinned_ids)
 
 
 @router.get("", response_model=ListingPage)
@@ -305,7 +307,11 @@ def list_listings(
         if assignee is None or not assignee.is_active:
             raise UserNotFound("user not found")
     rows, total = svc.list_listings(db, ctx, status, page, page_size, assigned_user_id)
-    items = [_to_out(db, inbox, listing) for inbox, listing in rows]
+    pinned_ids = svc.list_pinned_inbox_ids(db, ctx, [inbox.id for inbox, _ in rows])
+    items = [
+        _to_out(db, inbox, listing, is_pinned=inbox.id in pinned_ids)
+        for inbox, listing in rows
+    ]
     total_pages = (total + page_size - 1) // page_size if total else 0
     return ListingPage(
         items=items, total=total, page=page, page_size=page_size, total_pages=total_pages
@@ -320,7 +326,8 @@ def add_from_link(
 ):
     inbox, listing = svc.add_from_link(db, ctx, body.model_dump())
     db.commit()
-    return _to_out(db, inbox, listing)
+    pinned_ids = svc.list_pinned_inbox_ids(db, ctx, [inbox.id])
+    return _to_out(db, inbox, listing, is_pinned=inbox.id in pinned_ids)
 
 
 @router.post("/{listing_id}/dismiss", response_model=ListingOut)
@@ -333,6 +340,30 @@ def dismiss(
     inbox, listing = svc.dismiss_listing(db, ctx, listing_id, body.reason)
     db.commit()
     return _to_out(db, inbox, listing)
+
+
+@router.post("/{listing_id}/pin", response_model=ListingOut)
+def pin_listing(
+    listing_id: uuid.UUID,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    inbox, listing = svc.set_listing_pin(db, ctx, listing_id, pinned=True)
+    db.commit()
+    pinned_ids = svc.list_pinned_inbox_ids(db, ctx, [inbox.id])
+    return _to_out(db, inbox, listing, is_pinned=inbox.id in pinned_ids)
+
+
+@router.post("/{listing_id}/unpin", response_model=ListingOut)
+def unpin_listing(
+    listing_id: uuid.UUID,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    inbox, listing = svc.set_listing_pin(db, ctx, listing_id, pinned=False)
+    db.commit()
+    pinned_ids = svc.list_pinned_inbox_ids(db, ctx, [inbox.id])
+    return _to_out(db, inbox, listing, is_pinned=inbox.id in pinned_ids)
 
 
 @router.post("/{listing_id}/assign", response_model=ListingOut)

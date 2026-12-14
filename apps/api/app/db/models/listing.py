@@ -14,8 +14,8 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
-    Uuid,
     UniqueConstraint,
+    Uuid,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -289,3 +289,33 @@ class SourceIngestionRun(IdMixin, Base):
     )
 
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class ListingInboxPin(IdMixin, TenantMixin, Base):
+    """A personal pin belonging to one advisor and one agency inbox item."""
+
+    __tablename__ = "listing_inbox_pins"
+    __table_args__ = (
+        UniqueConstraint(
+            "agency_id", "listing_inbox_id", "user_id", name="uq_listing_inbox_pins_user_listing"
+        ),
+        ForeignKeyConstraint(
+            ["agency_id", "listing_inbox_id"],
+            ["listing_inbox.agency_id", "listing_inbox.id"],
+            ondelete="CASCADE",
+            name="fk_listing_inbox_pins_agency_inbox",
+        ),
+        ForeignKeyConstraint(
+            ["agency_id", "user_id"],
+            ["users.agency_id", "users.id"],
+            ondelete="CASCADE",
+            name="fk_listing_inbox_pins_agency_user",
+        ),
+        Index("ix_listing_inbox_pins_user_created", "agency_id", "user_id", "created_at"),
+    )
+
+    listing_inbox_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

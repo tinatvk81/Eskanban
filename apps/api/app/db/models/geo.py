@@ -25,3 +25,25 @@ class City(Base):
     code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     name_normalized: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+
+
+class Neighborhood(Base):
+    """Shared, curated neighborhood reference data for a city."""
+
+    __tablename__ = "neighborhoods"
+    __table_args__ = (
+        UniqueConstraint(
+            "city_id",
+            "name_normalized",
+            "municipal_region",
+            name="uq_neighborhoods_city_name_region",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    city_id: Mapped[int] = mapped_column(
+        ForeignKey("cities.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    name_normalized: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    municipal_region: Mapped[int | None] = mapped_column(Integer)

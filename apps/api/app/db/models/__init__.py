@@ -1,10 +1,11 @@
 from app.db.models.agency import Agency, Plan
 from app.db.models.agency_neighborhood_exclusion import AgencyNeighborhoodExclusion
 from app.db.models.auth_session import AuthSession
-from app.db.models.geo import City, Province
+from app.db.models.geo import City, Neighborhood, Province
 from app.db.models.listing import (
     ListingInbox,
     ListingInboxEvent,
+    ListingInboxPin,
     SourceIngestionRun,
     SourceListing,
     SourceListingFieldEvidence,
@@ -22,6 +23,8 @@ __all__ = [
     "IdMixin",
     "ListingInbox",
     "ListingInboxEvent",
+    "ListingInboxPin",
+    "Neighborhood",
     "NeighborhoodPreference",
     "Plan",
     "Property",

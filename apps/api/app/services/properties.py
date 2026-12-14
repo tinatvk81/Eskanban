@@ -28,6 +28,7 @@ from app.core.phone import normalize_phone
 from app.core.text import normalize_text
 from app.db.models import (
     City,
+    Neighborhood,
     Property,
     PropertyFavorite,
     PropertyHistory,
@@ -816,30 +817,34 @@ def suggest_districts(
     limit: int = 20,
     offset: int = 0,
 ) -> list[str]:
-    """Districts already used by this agency in that city (autocomplete)."""
-
+    """Return curated city neighborhoods plus agency-observed district names."""
     _require_tenant(session)
 
-    stmt = select(Property.district).where(
+    observed_stmt = select(Property.district).where(
         Property.city_id == city_id,
         Property.district.is_not(None),
         Property.deleted_at.is_(None),
     )
-
+    catalog_stmt = select(Neighborhood.name).where(Neighborhood.city_id == city_id)
     if query:
-        stmt = stmt.where(
-            _district_key().like(
-                f"{_like_escape(normalize_text(query))}%",
-                escape="\\",
+        prefix = f"{_like_escape(normalize_text(query))}%"
+        observed_stmt = observed_stmt.where(_district_key().like(prefix, escape="\\"))
+        catalog_stmt = catalog_stmt.where(
+            Neighborhood.name_normalized.like(prefix, escape="\\")
+        )
+
+    observed = list(
+        session.scalars(
+            observed_stmt.group_by(Property.district).order_by(
+                func.count().desc(), Property.district.asc()
             )
         )
-
-    return list(
-        session.scalars(
-            stmt
-            .group_by(Property.district)
-            .order_by(func.count().desc(), Property.district.asc())
-            .offset(offset)
-            .limit(min(limit, 100))
-        )
     )
+    catalog = list(session.scalars(catalog_stmt.order_by(Neighborhood.name)))
+    unique: dict[str, str] = {}
+    for district in [*observed, *catalog]:
+        key = normalize_text(district)
+        if key:
+            unique.setdefault(key, district)
+    values = list(unique.values())
+    return values[offset : offset + min(limit, 100)]

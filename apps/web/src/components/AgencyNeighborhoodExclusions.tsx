@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CityPicker } from "@/components/CityPicker";
 import type { Messages } from "@/i18n/messages/types";
-
+import { fetchAllCollectedDistricts } from "@/lib/collectedDistricts";
 type Exclusion = {
   city_id: number;
   city_name: string;
@@ -41,6 +41,7 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const cityId = selectedCityId;
 
     async function loadExclusions() {
       setLoading(true);
@@ -68,58 +69,53 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    if (selectedCityId === null) {
-      setDistricts([]);
-      setSelectedDistrict("");
-      setSelectedCityName("");
-      return;
-    }
+useEffect(() => {
+  if (selectedCityId === null) {
+    setDistricts([]);
+    setSelectedDistrict("");
+    setSelectedCityName("");
+    return;
+  }
 
-    const controller = new AbortController();
+  const cityId: number = selectedCityId;
+  const controller = new AbortController();
 
-    async function loadCityAndDistricts() {
-      setDistrictsLoading(true);
-      setDistricts([]);
-      setSelectedDistrict("");
+  async function loadCityAndDistricts() {
+    setDistrictsLoading(true);
+    setDistricts([]);
+    setSelectedDistrict("");
 
-      try {
-        const [cityResponse, districtsResponse] = await Promise.all([
-          fetch(`/api/geo/cities/${selectedCityId}`, {
-            cache: "no-store",
-            signal: controller.signal,
-          }),
-          fetch(`/api/listings/collected/districts?city_id=${selectedCityId}`, {
-            cache: "no-store",
-            signal: controller.signal,
-          }),
-        ]);
+    try {
+      const [cityResponse, districtOptions] = await Promise.all([
+        fetch(`/api/geo/cities/${cityId}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        }),
+        fetchAllCollectedDistricts(cityId, controller.signal),
+      ]);
 
-        if (!districtsResponse.ok) throw new Error("districts_load_failed");
+      if (cityResponse.ok) {
+        const city = (await cityResponse.json()) as City;
+        if (!controller.signal.aborted) setSelectedCityName(city.name);
+      }
 
-        if (cityResponse.ok) {
-          const city = (await cityResponse.json()) as City;
-          if (!controller.signal.aborted) setSelectedCityName(city.name);
-        }
-
-        const payload = (await districtsResponse.json()) as unknown;
-        if (!controller.signal.aborted) {
-          setDistricts(
-            Array.isArray(payload)
-              ? payload.filter((item): item is string => typeof item === "string")
-              : [],
-          );
-        }
-      } catch {
-        if (!controller.signal.aborted) setLoadError(true);
-      } finally {
-        if (!controller.signal.aborted) setDistrictsLoading(false);
+      if (!controller.signal.aborted) {
+        setDistricts(districtOptions);
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        setDistricts([]);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setDistrictsLoading(false);
       }
     }
+  }
 
-    void loadCityAndDistricts();
-    return () => controller.abort();
-  }, [selectedCityId]);
+  void loadCityAndDistricts();
+  return () => controller.abort();
+}, [selectedCityId]);
 
   function addExclusion() {
     setNotice("");

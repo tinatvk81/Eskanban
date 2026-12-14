@@ -1,6 +1,6 @@
 import type { ListingRow, ListingStatus } from "@/lib/listingTypes";
 
-export type CollectedListingRow = Omit<ListingRow, "status" | "assigned_user_id" | "assigned_user_name"> & {
+export type CollectedListingRow = Omit<ListingRow, "status" | "assigned_user_id" | "assigned_user_name" | "is_pinned"> & {
   status: ListingStatus | null;
   assigned_user_id: string | null;
   assigned_user_name: string | null;

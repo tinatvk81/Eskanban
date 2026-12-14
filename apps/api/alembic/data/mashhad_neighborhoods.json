@@ -1,0 +1,723 @@
+{
+  "city": "مشهد",
+  "source": "https://iraniju.ir/mahale-mashhad/ ; https://bilbooard.ir/mashhad/c/shopping-retail",
+  "source_note": "The 17-region source visibly lists 169 named entries despite its 179-neighborhood title. Nine additional locally listed neighborhood names and توس are included from a city business-directory source without assigning an unverified municipal region. This is a practical curated catalog, not an official boundary dataset.",
+  "items": [
+    {
+      "name": "ارشاد",
+      "municipal_region": 1
+    },
+    {
+      "name": "آبکوه",
+      "municipal_region": 1
+    },
+    {
+      "name": "بهاران",
+      "municipal_region": 1
+    },
+    {
+      "name": "بهشت",
+      "municipal_region": 1
+    },
+    {
+      "name": "فرامرز عباسی",
+      "municipal_region": 1
+    },
+    {
+      "name": "فلسطین",
+      "municipal_region": 1
+    },
+    {
+      "name": "گوهرشاد",
+      "municipal_region": 1
+    },
+    {
+      "name": "جانباز",
+      "municipal_region": 1
+    },
+    {
+      "name": "کلاهدوز",
+      "municipal_region": 1
+    },
+    {
+      "name": "راهنمایی",
+      "municipal_region": 1
+    },
+    {
+      "name": "سعد آباد",
+      "municipal_region": 1
+    },
+    {
+      "name": "سجاد",
+      "municipal_region": 1
+    },
+    {
+      "name": "عبدالمطلب",
+      "municipal_region": 2
+    },
+    {
+      "name": "ابوطالب",
+      "municipal_region": 2
+    },
+    {
+      "name": "عامل",
+      "municipal_region": 2
+    },
+    {
+      "name": "فدک",
+      "municipal_region": 2
+    },
+    {
+      "name": "هدایت",
+      "municipal_region": 2
+    },
+    {
+      "name": "ایثارگران",
+      "municipal_region": 2
+    },
+    {
+      "name": "کوی امیرالمومنین",
+      "municipal_region": 2
+    },
+    {
+      "name": "سمزقند",
+      "municipal_region": 2
+    },
+    {
+      "name": "شفا",
+      "municipal_region": 2
+    },
+    {
+      "name": "شهید هنرور",
+      "municipal_region": 2
+    },
+    {
+      "name": "شهید مطهری",
+      "municipal_region": 2
+    },
+    {
+      "name": "فجر",
+      "municipal_region": 3
+    },
+    {
+      "name": "فاطمیه",
+      "municipal_region": 3
+    },
+    {
+      "name": "گاز",
+      "municipal_region": 3
+    },
+    {
+      "name": "گلشور",
+      "municipal_region": 3
+    },
+    {
+      "name": "ایثار",
+      "municipal_region": 3
+    },
+    {
+      "name": "خیر آباد",
+      "municipal_region": 3
+    },
+    {
+      "name": "کوی مهدی",
+      "municipal_region": 3
+    },
+    {
+      "name": "مسلم",
+      "municipal_region": 3
+    },
+    {
+      "name": "رسالت",
+      "municipal_region": 3
+    },
+    {
+      "name": "تلگرد",
+      "municipal_region": 3
+    },
+    {
+      "name": "طلاب",
+      "municipal_region": 3
+    },
+    {
+      "name": "وحید",
+      "municipal_region": 3
+    },
+    {
+      "name": "التیمور",
+      "municipal_region": 4
+    },
+    {
+      "name": "امیرالمومنین",
+      "municipal_region": 4
+    },
+    {
+      "name": "مهدی آباد",
+      "municipal_region": 4
+    },
+    {
+      "name": "نیزه",
+      "municipal_region": 4
+    },
+    {
+      "name": "پنجتن",
+      "municipal_region": 4
+    },
+    {
+      "name": "ثامن",
+      "municipal_region": 4
+    },
+    {
+      "name": "شهید آوینی",
+      "municipal_region": 4
+    },
+    {
+      "name": "آقا مصطفی خمینی",
+      "municipal_region": 5
+    },
+    {
+      "name": "امیرآباد",
+      "municipal_region": 5
+    },
+    {
+      "name": "انثار",
+      "municipal_region": 5
+    },
+    {
+      "name": "اروند",
+      "municipal_region": 5
+    },
+    {
+      "name": "کنه بیست",
+      "municipal_region": 5
+    },
+    {
+      "name": "کشاورز",
+      "municipal_region": 5
+    },
+    {
+      "name": "مهرآباد",
+      "municipal_region": 5
+    },
+    {
+      "name": "پورسینا",
+      "municipal_region": 5
+    },
+    {
+      "name": "شهید باهنر",
+      "municipal_region": 5
+    },
+    {
+      "name": "شهید بسکابادی",
+      "municipal_region": 5
+    },
+    {
+      "name": "شهید معقول",
+      "municipal_region": 5
+    },
+    {
+      "name": "شهید رجایی",
+      "municipal_region": 5
+    },
+    {
+      "name": "شهرک شیرین",
+      "municipal_region": 5
+    },
+    {
+      "name": "هفده شهریور",
+      "municipal_region": 6
+    },
+    {
+      "name": "حسین آباد",
+      "municipal_region": 6
+    },
+    {
+      "name": "جلالیه",
+      "municipal_region": 6
+    },
+    {
+      "name": "کارگران",
+      "municipal_region": 6
+    },
+    {
+      "name": "کارمندان اول",
+      "municipal_region": 6
+    },
+    {
+      "name": "کارمندان دوم",
+      "municipal_region": 6
+    },
+    {
+      "name": "کوشش",
+      "municipal_region": 6
+    },
+    {
+      "name": "کوی 22 بهمن",
+      "municipal_region": 6
+    },
+    {
+      "name": "کوی پلیس",
+      "municipal_region": 6
+    },
+    {
+      "name": "کوی سلمان",
+      "municipal_region": 6
+    },
+    {
+      "name": "مقدم",
+      "municipal_region": 6
+    },
+    {
+      "name": "مصلی",
+      "municipal_region": 6
+    },
+    {
+      "name": "پروین اعتصامی",
+      "municipal_region": 6
+    },
+    {
+      "name": "رضائیه",
+      "municipal_region": 6
+    },
+    {
+      "name": "سجادیه",
+      "municipal_region": 6
+    },
+    {
+      "name": "شهید رستمی",
+      "municipal_region": 6
+    },
+    {
+      "name": "شهید شیرودی",
+      "municipal_region": 6
+    },
+    {
+      "name": "چهنو",
+      "municipal_region": 6
+    },
+    {
+      "name": "ابوذر",
+      "municipal_region": 7
+    },
+    {
+      "name": "المهدی",
+      "municipal_region": 7
+    },
+    {
+      "name": "عسگریه",
+      "municipal_region": 7
+    },
+    {
+      "name": "بهارستان",
+      "municipal_region": 7
+    },
+    {
+      "name": "انقلاب",
+      "municipal_region": 7
+    },
+    {
+      "name": "قائم",
+      "municipal_region": 7
+    },
+    {
+      "name": "خلج",
+      "municipal_region": 7
+    },
+    {
+      "name": "سیدی",
+      "municipal_region": 7
+    },
+    {
+      "name": "طرق",
+      "municipal_region": 7
+    },
+    {
+      "name": "زارعین",
+      "municipal_region": 7
+    },
+    {
+      "name": "بالاخیابان",
+      "municipal_region": 8
+    },
+    {
+      "name": "پایین خیابان",
+      "municipal_region": 8
+    },
+    {
+      "name": "عبادی",
+      "municipal_region": 8
+    },
+    {
+      "name": "حسین باشی",
+      "municipal_region": 8
+    },
+    {
+      "name": "جنت",
+      "municipal_region": 8
+    },
+    {
+      "name": "کاشانی",
+      "municipal_region": 8
+    },
+    {
+      "name": "عنصری",
+      "municipal_region": 8
+    },
+    {
+      "name": "راه آهن",
+      "municipal_region": 8
+    },
+    {
+      "name": "سرشور",
+      "municipal_region": 8
+    },
+    {
+      "name": "صاحب الزمان",
+      "municipal_region": 8
+    },
+    {
+      "name": "چهارچشمه",
+      "municipal_region": 9
+    },
+    {
+      "name": "کوثر",
+      "municipal_region": 9
+    },
+    {
+      "name": "رضا شهر",
+      "municipal_region": 9
+    },
+    {
+      "name": "سرافرازان",
+      "municipal_region": 9
+    },
+    {
+      "name": "طالقانی",
+      "municipal_region": 9
+    },
+    {
+      "name": "ذکریا",
+      "municipal_region": 9
+    },
+    {
+      "name": "حجاب",
+      "municipal_region": 10
+    },
+    {
+      "name": "امامیه",
+      "municipal_region": 10
+    },
+    {
+      "name": "لشگر",
+      "municipal_region": 10
+    },
+    {
+      "name": "فرهنگیان",
+      "municipal_region": 10
+    },
+    {
+      "name": "ایثارگران",
+      "municipal_region": 10
+    },
+    {
+      "name": "استاد یوسفی",
+      "municipal_region": 10
+    },
+    {
+      "name": "رازی",
+      "municipal_region": 10
+    },
+    {
+      "name": "رسالت",
+      "municipal_region": 10
+    },
+    {
+      "name": "شاهد",
+      "municipal_region": 10
+    },
+    {
+      "name": "شریعتی",
+      "municipal_region": 10
+    },
+    {
+      "name": "دانشجو",
+      "municipal_region": 11
+    },
+    {
+      "name": "دانش آموز",
+      "municipal_region": 11
+    },
+    {
+      "name": "شریف",
+      "municipal_region": 11
+    },
+    {
+      "name": "فارغ التحصیلان",
+      "municipal_region": 11
+    },
+    {
+      "name": "شهید رضوی",
+      "municipal_region": 11
+    },
+    {
+      "name": "آزاد شهر",
+      "municipal_region": 11
+    },
+    {
+      "name": "زیبا شهر",
+      "municipal_region": 11
+    },
+    {
+      "name": "سیدرضی",
+      "municipal_region": 11
+    },
+    {
+      "name": "تربیت",
+      "municipal_region": 11
+    },
+    {
+      "name": "وکیل آباد",
+      "municipal_region": 11
+    },
+    {
+      "name": "امیریه",
+      "municipal_region": 12
+    },
+    {
+      "name": "چهار برج",
+      "municipal_region": 12
+    },
+    {
+      "name": "الهیه",
+      "municipal_region": 12
+    },
+    {
+      "name": "فردوسی",
+      "municipal_region": 12
+    },
+    {
+      "name": "کلاته برفی",
+      "municipal_region": 12
+    },
+    {
+      "name": "جاهد شهر",
+      "municipal_region": 12
+    },
+    {
+      "name": "مهدیه",
+      "municipal_region": 12
+    },
+    {
+      "name": "نقویه",
+      "municipal_region": 12
+    },
+    {
+      "name": "نمایشگاه",
+      "municipal_region": 12
+    },
+    {
+      "name": "رحمانیه",
+      "municipal_region": 12
+    },
+    {
+      "name": "صادقیه",
+      "municipal_region": 12
+    },
+    {
+      "name": "صفی آباد",
+      "municipal_region": 12
+    },
+    {
+      "name": "امام هادی",
+      "municipal_region": 13
+    },
+    {
+      "name": "حجت",
+      "municipal_region": 13
+    },
+    {
+      "name": "خاتم الانبیا",
+      "municipal_region": 13
+    },
+    {
+      "name": "خین عرب",
+      "municipal_region": 13
+    },
+    {
+      "name": "مشهد قلی",
+      "municipal_region": 13
+    },
+    {
+      "name": "نوده",
+      "municipal_region": 13
+    },
+    {
+      "name": "زرکش",
+      "municipal_region": 13
+    },
+    {
+      "name": "آبشار",
+      "municipal_region": 14
+    },
+    {
+      "name": "احمد آباد",
+      "municipal_region": 14
+    },
+    {
+      "name": "امام خمینی",
+      "municipal_region": 14
+    },
+    {
+      "name": "نوفل لوشاتو",
+      "municipal_region": 14
+    },
+    {
+      "name": "شهید بهشتی",
+      "municipal_region": 14
+    },
+    {
+      "name": "امام رضا",
+      "municipal_region": 14
+    },
+    {
+      "name": "بهمن",
+      "municipal_region": 15
+    },
+    {
+      "name": "بلال",
+      "municipal_region": 15
+    },
+    {
+      "name": "اسلام آباد",
+      "municipal_region": 15
+    },
+    {
+      "name": "قدس",
+      "municipal_region": 15
+    },
+    {
+      "name": "قرقی",
+      "municipal_region": 15
+    },
+    {
+      "name": "خواجه ربیع",
+      "municipal_region": 15
+    },
+    {
+      "name": "مهرگان",
+      "municipal_region": 15
+    },
+    {
+      "name": "مهرمادر شمالی",
+      "municipal_region": 15
+    },
+    {
+      "name": "نوید",
+      "municipal_region": 15
+    },
+    {
+      "name": "مهرمادر",
+      "municipal_region": 15
+    },
+    {
+      "name": "عباس آباد",
+      "municipal_region": 16
+    },
+    {
+      "name": "دروی",
+      "municipal_region": 16
+    },
+    {
+      "name": "سیس آباد",
+      "municipal_region": 16
+    },
+    {
+      "name": "طبرسی شمالی",
+      "municipal_region": 16
+    },
+    {
+      "name": "شهید قربانی",
+      "municipal_region": 16
+    },
+    {
+      "name": "آب و برق",
+      "municipal_region": 17
+    },
+    {
+      "name": "اقبال",
+      "municipal_region": 17
+    },
+    {
+      "name": "گلدیس",
+      "municipal_region": 17
+    },
+    {
+      "name": "هاشمیه",
+      "municipal_region": 17
+    },
+    {
+      "name": "هنرستان",
+      "municipal_region": 17
+    },
+    {
+      "name": "لادن",
+      "municipal_region": 17
+    },
+    {
+      "name": "نیروی هوایی",
+      "municipal_region": 17
+    },
+    {
+      "name": "شقایق 1",
+      "municipal_region": 17
+    },
+    {
+      "name": "شقایق 2",
+      "municipal_region": 17
+    },
+    {
+      "name": "ولیعصر",
+      "municipal_region": 17
+    },
+    {
+      "name": "توس",
+      "municipal_region": null
+    },
+    {
+      "name": "کوهسنگی",
+      "municipal_region": null
+    },
+    {
+      "name": "وحدت",
+      "municipal_region": null
+    },
+    {
+      "name": "ملک آباد",
+      "municipal_region": null
+    },
+    {
+      "name": "سناباد",
+      "municipal_region": null
+    },
+    {
+      "name": "ده دی",
+      "municipal_region": null
+    },
+    {
+      "name": "سراب",
+      "municipal_region": null
+    },
+    {
+      "name": "صیاد شیرازی",
+      "municipal_region": null
+    },
+    {
+      "name": "دانشگاه",
+      "municipal_region": null
+    },
+    {
+      "name": "عیدگاه",
+      "municipal_region": null
+    }
+  ]
+}

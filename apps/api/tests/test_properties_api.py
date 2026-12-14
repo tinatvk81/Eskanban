@@ -567,9 +567,18 @@ def test_geo_endpoints(client, team, city_ids):
     )
     create(client, team["adv1"], city_ids["mashhad"], district="سجاد")
     districts = client.get(
-        "/api/v1/geo/districts", params={"city_id": city_ids["mashhad"]}, headers=h
+        "/api/v1/geo/districts",
+        params={"city_id": city_ids["mashhad"], "q": "سجاد"},
+        headers=h,
     ).json()
-    assert districts == ["سجاد"]
+    assert "سجاد" in districts
+
+    catalog_districts = client.get(
+        "/api/v1/geo/districts",
+        params={"city_id": city_ids["mashhad"], "q": "حجاب"},
+        headers=h,
+    ).json()
+    assert "حجاب" in catalog_districts
     assert client.get("/api/v1/geo/provinces").status_code == 401
 
 
@@ -645,3 +654,22 @@ def test_advisor_created_by_a_manager_must_change_password_before_working(
     assert res.status_code == 403 and res.json()["error"]["code"] == "password_change_required"
     clear_must_change(db, created.json()["phone"])
     assert client.get(BASE, headers=auth(token)).status_code == 200
+
+
+def test_mashhad_neighborhood_catalog_is_available_without_existing_properties(
+    client, make_agency, city_ids
+):
+    agency = make_agency("geo-mashhad-catalog")
+    token = login(client, agency["phone"])
+    districts = []
+    for offset in (0, 100):
+        response = client.get(
+            "/api/v1/geo/districts",
+            params={"city_id": city_ids["mashhad"], "limit": 100, "offset": offset},
+            headers=auth(token),
+        )
+        assert response.status_code == 200, response.text
+        districts.extend(response.json())
+    for name in ("حجاب", "توس", "سجادیه", "هاشمیه", "فرهنگیان", "سرافرازان"):
+        assert name in districts
+    assert "محله نامشخص" not in districts
