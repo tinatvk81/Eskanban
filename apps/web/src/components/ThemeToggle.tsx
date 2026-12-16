@@ -15,6 +15,8 @@ export function ThemeToggle({ label, lightLabel, darkLabel }: Props) {
   function toggle() {
     const next = theme === "light" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", next);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    meta?.setAttribute("content", next === "light" ? "#F5F3EF" : "#0F0E0C");
     try {
       localStorage.setItem("theme", next);
     } catch {

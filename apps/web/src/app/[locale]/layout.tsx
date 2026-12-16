@@ -37,6 +37,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} dir={localeDirection[locale]} data-theme="dark" suppressHydrationWarning>
       <head>
+        <meta name="theme-color" content="#0F0E0C" />
         <ThemeScript />
       </head>
       <body>{children}</body>

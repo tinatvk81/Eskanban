@@ -627,14 +627,14 @@ body:has(.app-sidebar) .topbar .actions > * {
   .app-sidebar__sublink {
     min-height: 44px;
     padding-inline: 0.55rem;
-    font-size: 0.9rem;
+    font-size: 1rem;
   }
 
   .app-sidebar-overlay {
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 19;
+    z-index: 10;
     background: rgba(0, 0, 0, 0.5);
   }
 
