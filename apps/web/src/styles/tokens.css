@@ -1,20 +1,19 @@
-/* apps/web/src/styles/tokens.css — single shared token set */
 :root {
   color-scheme: dark;
 
-  /* surfaces */
-  --bg: #040508;
-  --bg-alt: #0b0d12;          /* alternating sections */
-  --surface: #11141b;
-  --surface-raised: #181c25;
-  --border: #1e222c;          /* decorative dividers */
-  --border-strong: #636b80;   /* form-field borders (>= 3:1) */
+  /* surfaces — warm neutrals */
+  --bg: #0F0E0C;
+  --bg-alt: #17140F;          /* alternating sections */
+  --surface: #1E1A15;
+  --surface-raised: #27201A;
+  --border: #332A20;          /* decorative dividers */
+  --border-strong: #8a7e6c;   /* form-field borders (>= 3:1) */
 
-  /* text */
-  --text: #f4f5f8;
-  --text-muted: #9a9fae;
+  /* text — warm neutrals */
+  --text: #F4EFE9;
+  --text-muted: #B4A99B;
 
-  /* brand (gold) */
+  /* brand (gold) — unchanged */
   --accent: #daa520;          /* fill / border only in light */
   --accent-hover: #b8860b;
   --accent-text: #daa520;     /* text/links/focus; darker in light */
@@ -22,7 +21,7 @@
   --accent-soft: rgba(218, 165, 32, 0.14);
   --gradient-gold: linear-gradient(180deg, #f5d47a 0%, #daa520 50%, #8a6508 100%);
 
-  /* status */
+  /* status — unchanged */
   --success: #34d399;
   --danger: #f87171;
 
@@ -33,14 +32,14 @@
 
   /* type */
   --font-sans: "Vazirmatn Variable", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-  --tracking: 0; /* Persian: never letter-space */
+  --tracking: 0;
 
   /* layout */
-  --container-narrow: 880px;  /* login, dashboard, forms */
-  --container-wide: 1440px;   /* landing, /files */
+  --container-narrow: 880px;
+  --container-wide: 1440px;
   --gutter: clamp(1rem, 4vw, 2.5rem);
-  --header-h: 64px;           /* sticky offset for filters */
-  --tap: 44px;                /* min touch target */
+  --header-h: 64px;
+  --tap: 44px;
 
   /* focus */
   --focus-ring: 3px solid var(--accent-text);
@@ -54,19 +53,19 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --bg: #f3f3f6;
-  --bg-alt: #ffffff;
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
-  --border: #dcdce3;
-  --border-strong: #80838f;
+  --bg: #F5F3EF;
+  --bg-alt: #FBF9F5;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --border: #E4DED5;
+  --border-strong: #8C8070;
 
-  --text: #0b0c10;
-  --text-muted: #5b5a66;
+  --text: #221F1A;
+  --text-muted: #6B6158;
 
-  --accent: #daa520;          /* NEVER as text on light */
+  --accent: #daa520;
   --accent-hover: #b8860b;
-  --accent-text: #8a6508;     /* text-safe gold */
+  --accent-text: #8a6508;
   --on-accent: #14141f;
   --accent-soft: rgba(218, 165, 32, 0.18);
 

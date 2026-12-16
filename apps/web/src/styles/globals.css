@@ -243,15 +243,15 @@ a {
 
   color-scheme: dark;
 
-  --bg: #040508;
-  --bg-alt: #0b0d12;
-  --surface: #11141b;
-  --surface-raised: #181c25;
-  --border: #1e222c;
-  --border-strong: #636b80;
+  --bg: #0F0E0C;
+  --bg-alt: #17140F;
+  --surface: #1E1A15;
+  --surface-raised: #27201A;
+  --border: #332A20;
+  --border-strong: #8a7e6c;
 
-  --text: #f4f5f8;
-  --text-muted: #9a9fae;
+  --text: #F4EFE9;
+  --text-muted: #B4A99B;
 
   --accent: #daa520;
   --accent-hover: #b8860b;
