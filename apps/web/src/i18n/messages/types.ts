@@ -227,6 +227,15 @@ export type Messages = {
     cancel: string;
     working: string;
     done: string;
+    bulkSelectAll: string;
+    bulkSelected: string;
+    bulkActionLabel: string;
+    bulkActionStatus: string;
+    bulkActionReassign: string;
+    bulkApply: string;
+    bulkWorking: string;
+    bulkResult: string;
+    bulkAllSucceeded: string;
   };
   fileForm: {
     title: string;

@@ -10,6 +10,7 @@ export type PropertyRow = {
   owner: { id: string; full_name: string };
   shared_with_agency: boolean;
   is_favorite: boolean;
+  can_edit: boolean;
   city: { id: number; name: string; province_id: number; province_name: string };
   district: string | null;
   main_area_m2: number | string | null;

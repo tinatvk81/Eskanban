@@ -14,6 +14,8 @@ import { formatNumber } from "@/lib/format";
 import { buildApiQuery, filesHref, parseFilters } from "@/lib/propertyQuery";
 import type { PropertyList, VocabMap } from "@/lib/propertyTypes";
 import { getCurrentUser, getSessionToken } from "@/lib/session";
+import type { ApiUser } from "@/lib/types";
+import type { AdvisorOption } from "@/components/PropertyActions";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 type CityOption = {
@@ -47,8 +49,9 @@ export default async function FilesPage({
 
   const token = (await getSessionToken()) ?? undefined;
   const filters = parseFilters(await searchParams);
+  const isManager = current.data.user.role === "manager";
 
-  const [list, vocabResult, cityResult] = await Promise.all([
+  const [list, vocabResult, cityResult, usersResult] = await Promise.all([
   apiFetch<PropertyList>(
     `/api/v1/properties?${buildApiQuery(filters)}`,
     { token },
@@ -62,6 +65,8 @@ export default async function FilesPage({
         { token },
       )
     : Promise.resolve(null),
+
+  isManager ? apiFetch<ApiUser[]>("/api/v1/users", { token }) : Promise.resolve(null),
 ]);
 
 const vocab: VocabMap = vocabResult.ok ? vocabResult.data : {};
@@ -70,6 +75,13 @@ const initialCity =
   cityResult?.ok
     ? cityResult.data
     : null;
+
+const advisors: AdvisorOption[] =
+  usersResult && usersResult.ok
+    ? usersResult.data
+        .filter((u) => u.is_active)
+        .map((u) => ({ id: u.id, full_name: u.full_name }))
+    : [];
 
 
   if (!list.ok && list.status === 401) redirect(`/${locale}/login`);
@@ -116,7 +128,15 @@ const initialCity =
               <p>{t.files.emptyHint}</p>
             </section>
           ) : (
-            <FilesTable rows={list.data.items} vocab={vocab} locale={locale} t={t} />
+            <FilesTable
+              rows={list.data.items}
+              vocab={vocab}
+              locale={locale}
+              t={t}
+              isManager={isManager}
+              advisors={advisors}
+              statuses={vocab.statuses ?? []}
+            />
           )}
           <Pagination
             locale={locale}
