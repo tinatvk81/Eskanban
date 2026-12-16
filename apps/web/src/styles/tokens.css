@@ -22,7 +22,7 @@
   --gradient-gold: linear-gradient(180deg, #f5d47a 0%, #daa520 50%, #8a6508 100%);
 
   /* status — unchanged */
-  --success: #34d399;
+  --success: #7488C4;
   --danger: #f87171;
 
   /* shape */
@@ -69,7 +69,7 @@
   --on-accent: #14141f;
   --accent-soft: rgba(218, 165, 32, 0.18);
 
-  --success: #15803d;
+  --success: #455799;
   --danger: #b91c1c;
 }
 
