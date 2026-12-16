@@ -1,19 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CityPicker } from "@/components/CityPicker";
+import { DistrictMultiPicker } from "@/components/DistrictMultiPicker";
 import type { Messages } from "@/i18n/messages/types";
 import { fetchAllCollectedDistricts } from "@/lib/collectedDistricts";
+
 type PreferenceMode = "include" | "exclude";
 
 type Preference = {
-  city_id: number;
-  city_name: string;
-  district: string;
-  mode: PreferenceMode;
-};
-
-type DistrictOption = {
   city_id: number;
   city_name: string;
   district: string;
@@ -24,13 +19,22 @@ type Props = {
   messages: Messages["neighborhoodPreferences"];
 };
 
+function normalizeDistrict(value: string) {
+  return value.trim().toLocaleLowerCase();
+}
+
+function rowKey(item: Pick<Preference, "city_id" | "district">) {
+  return `${item.city_id}::${normalizeDistrict(item.district)}`;
+}
+
 export function NeighborhoodPreferences({ messages: t }: Props) {
   const [items, setItems] = useState<Preference[]>([]);
   const [selectedCityId, setSelectedCityId] = useState<number | null>(null);
+  const [selectedCityName, setSelectedCityName] = useState("");
   const [cityPickerKey, setCityPickerKey] = useState(0);
   const [districts, setDistricts] = useState<string[]>([]);
-  const [selectedDistrict, setSelectedDistrict] = useState("");
-  const [mode, setMode] = useState<PreferenceMode>("include");
+  const [addMode, setAddMode] = useState<PreferenceMode>("include");
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
 
   const [loading, setLoading] = useState(true);
   const [districtsLoading, setDistrictsLoading] = useState(false);
@@ -40,125 +44,135 @@ export function NeighborhoodPreferences({ messages: t }: Props) {
   const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState("");
 
-useEffect(() => {
-  if (selectedCityId === null) {
-    setDistricts([]);
-    setSelectedDistrict("");
-    return;
-  }
+  // Load the user's existing preferences once on mount.
+  // (The previous version of this component never did this, so the list
+  // below always rendered empty/stuck on "loading" after a refresh.)
+  useEffect(() => {
+    const controller = new AbortController();
 
-  const controller = new AbortController();
+    async function loadPreferences() {
+      setLoading(true);
+      setLoadError(false);
 
-  async function loadDistricts() {
-    setDistrictsLoading(true);
-    setDistricts([]);
-    setSelectedDistrict("");
+      try {
+        const response = await fetch("/api/listings/neighborhood-preferences", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        });
 
-    try {
-      const options = await fetchAllCollectedDistricts(
-        selectedCityId!,
-        controller.signal,
-      );
+        if (!response.ok) throw new Error("preferences_load_failed");
 
-      if (!controller.signal.aborted) {
-        setDistricts(options);
+        const payload = (await response.json()) as { items?: Preference[] };
+        setItems(Array.isArray(payload.items) ? payload.items : []);
+      } catch {
+        if (!controller.signal.aborted) setLoadError(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
-    } catch {
-      if (!controller.signal.aborted) setLoadError(true);
-    } finally {
-      if (!controller.signal.aborted) setDistrictsLoading(false);
     }
-  }
 
-  void loadDistricts();
-  return () => controller.abort();
-}, [selectedCityId]);
+    void loadPreferences();
+    return () => controller.abort();
+  }, []);
 
+  // Load the city's display name + its district options together.
+  // (The previous version had two separate, redundant effects fetching
+  // districts for the same city change - this collapses them into one.)
   useEffect(() => {
     if (selectedCityId === null) {
-      const cityId = selectedCityId;
       setDistricts([]);
-      setSelectedDistrict("");
+      setSelectedCityName("");
       return;
     }
 
+    const cityId = selectedCityId;
     const controller = new AbortController();
 
-    async function loadDistricts() {
+    async function loadCityAndDistricts() {
       setDistrictsLoading(true);
       setDistricts([]);
-      setSelectedDistrict("");
 
       try {
-        const response = await fetch(
-          `/api/listings/collected/districts?city_id=${selectedCityId}`,
-          {
-            method: "GET",
+        const [cityResponse, districtOptions] = await Promise.all([
+          fetch(`/api/geo/cities/${cityId}`, {
             cache: "no-store",
             signal: controller.signal,
-          },
-        );
+          }),
+          fetchAllCollectedDistricts(cityId, controller.signal),
+        ]);
 
-        if (!response.ok) throw new Error("districts_load_failed");
+        if (cityResponse.ok) {
+          const city = (await cityResponse.json()) as { name: string };
+          if (!controller.signal.aborted) setSelectedCityName(city.name);
+        }
 
-        const payload = (await response.json()) as unknown;
-        setDistricts(
-          Array.isArray(payload)
-            ? payload.filter((item): item is string => typeof item === "string")
-            : [],
-        );
+        if (!controller.signal.aborted) setDistricts(districtOptions);
       } catch {
-        if (!controller.signal.aborted) setLoadError(true);
+        if (!controller.signal.aborted) setDistricts([]);
       } finally {
         if (!controller.signal.aborted) setDistrictsLoading(false);
       }
     }
 
-    void loadDistricts();
+    void loadCityAndDistricts();
     return () => controller.abort();
   }, [selectedCityId]);
 
-  const addPreference = useCallback(() => {
-    setNotice("");
-    setSaved(false);
-
-    if (selectedCityId === null) {
-      setNotice(t.selectCityFirst);
-      return;
-    }
-
-    if (!selectedDistrict) {
-      setNotice(t.selectDistrictFirst);
-      return;
-    }
-
-    const duplicate = items.some(
-      (item) =>
-        item.city_id === selectedCityId &&
-        item.district.trim().toLocaleLowerCase() ===
-          selectedDistrict.trim().toLocaleLowerCase(),
+  const alreadyAddedForCity = useMemo(() => {
+    if (selectedCityId === null) return new Set<string>();
+    return new Set(
+      items
+        .filter((item) => item.city_id === selectedCityId)
+        .map((item) => normalizeDistrict(item.district)),
     );
+  }, [items, selectedCityId]);
 
-    if (duplicate) {
-      setNotice(t.duplicate);
-      return;
-    }
+  // Picking a suggestion from DistrictMultiPicker adds it immediately - there is
+  // no separate "Add" button anymore, so several districts can be queued up
+  // one after another without reopening a dropdown each time.
+  const addPreference = useCallback(
+    (district: string) => {
+      setNotice("");
+      setSaved(false);
 
-    setItems((previous) => [
-      ...previous,
-      {
-        city_id: selectedCityId,
-        city_name: "",
-        district: selectedDistrict,
-        mode,
-      },
-    ]);
+      if (selectedCityId === null) {
+        setNotice(t.selectCityFirst);
+        return;
+      }
 
-    setSelectedDistrict("");
-  }, [items, mode, selectedCityId, selectedDistrict, t]);
+      const duplicate = items.some(
+        (item) =>
+          item.city_id === selectedCityId &&
+          normalizeDistrict(item.district) === normalizeDistrict(district),
+      );
+
+      if (duplicate) {
+        setNotice(t.duplicate);
+        return;
+      }
+
+      setItems((previous) => [
+        ...previous,
+        {
+          city_id: selectedCityId,
+          city_name: selectedCityName || `#${selectedCityId}`,
+          district,
+          mode: addMode,
+        },
+      ]);
+    },
+    [addMode, items, selectedCityId, selectedCityName, t],
+  );
 
   function removePreference(index: number) {
+    const key = rowKey(items[index]);
     setItems((previous) => previous.filter((_, itemIndex) => itemIndex !== index));
+    setSelectedKeys((previous) => {
+      const next = new Set(previous);
+      next.delete(key);
+      return next;
+    });
     setSaved(false);
     setNotice("");
   }
@@ -172,9 +186,40 @@ useEffect(() => {
     setSaved(false);
   }
 
+  function toggleSelected(key: string) {
+    setSelectedKeys((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    setSelectedKeys((previous) =>
+      previous.size === items.length ? new Set() : new Set(items.map(rowKey)),
+    );
+  }
+
+  function bulkRemoveSelected() {
+    if (selectedKeys.size === 0) return;
+    if (!window.confirm(`${selectedKeys.size} مورد حذف شود؟`)) return;
+    setItems((previous) => previous.filter((item) => !selectedKeys.has(rowKey(item))));
+    setSelectedKeys(new Set());
+    setSaved(false);
+  }
+
+  function bulkSetMode(nextMode: PreferenceMode) {
+    if (selectedKeys.size === 0) return;
+    setItems((previous) =>
+      previous.map((item) => (selectedKeys.has(rowKey(item)) ? { ...item, mode: nextMode } : item)),
+    );
+    setSaved(false);
+  }
+
   function clearCity() {
     setSelectedCityId(null);
-    setSelectedDistrict("");
+    setSelectedCityName("");
     setDistricts([]);
     setCityPickerKey((previous) => previous + 1);
   }
@@ -202,6 +247,7 @@ useEffect(() => {
 
       const payload = (await response.json()) as { items?: Preference[] };
       if (Array.isArray(payload.items)) setItems(payload.items);
+      setSelectedKeys(new Set());
 
       setSaved(true);
     } catch {
@@ -226,6 +272,10 @@ useEffect(() => {
     }
   });
 
+  const includeCount = items.filter((item) => item.mode === "include").length;
+  const excludeCount = items.length - includeCount;
+  const allSelected = items.length > 0 && selectedKeys.size === items.length;
+
   return (
     <section className="neighborhood-page">
       <section className="neighborhood-panel" aria-labelledby="neighborhood-add-title">
@@ -239,7 +289,6 @@ useEffect(() => {
               value={selectedCityId}
               onChange={(id) => {
                 setSelectedCityId(id);
-                setSelectedDistrict("");
                 setNotice("");
               }}
               label={t.cityLabel}
@@ -251,54 +300,21 @@ useEffect(() => {
             />
           </div>
 
-          {selectedCityId !== null ? (
-            <div className="files-field">
-              <label htmlFor="neighborhood-district">{t.districtLabel}</label>
-              <select
-                id="neighborhood-district"
-                value={selectedDistrict}
-                disabled={districtsLoading || districts.length === 0}
-                onChange={(event) => {
-                  setSelectedDistrict(event.target.value);
-                  setNotice("");
-                }}
-              >
-                <option value="">{t.districtPlaceholder}</option>
-                {districts.map((district) => (
-                  <option key={district} value={district}>{district}</option>
-                ))}
-              </select>
-              {districtsLoading ? (
-                <small className="files-field-hint">{t.districtLoading}</small>
-              ) : districts.length === 0 ? (
-                <small className="files-field-hint">{t.districtEmpty}</small>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="files-field">
-            <label htmlFor="neighborhood-mode">{t.modeLabel}</label>
-            <select
-              id="neighborhood-mode"
-              value={mode}
-              onChange={(event) => setMode(event.target.value as PreferenceMode)}
-            >
-              <option value="include">{t.include}</option>
-              <option value="exclude">{t.exclude}</option>
-            </select>
+          <div className="neighborhood-district-picker">
+            <label>{t.districtLabel}</label>
+            <DistrictMultiPicker
+              cityId={selectedCityId}
+              districts={districts}
+              districtsLoading={districtsLoading}
+              alreadyAdded={alreadyAddedForCity}
+              mode={addMode}
+              onModeChange={setAddMode}
+              onPick={addPreference}
+            />
           </div>
         </div>
 
         <div className="files-actions neighborhood-actions">
-          <button
-            type="button"
-            className="files-btn files-btn--primary"
-            onClick={addPreference}
-            disabled={selectedCityId === null || !selectedDistrict}
-          >
-            {t.add}
-          </button>
-
           {selectedCityId !== null ? (
             <button type="button" className="files-btn" onClick={clearCity}>
               {t.remove} / {t.cityLabel}
@@ -317,42 +333,96 @@ useEffect(() => {
           <span className="neighborhood-count">{items.length}</span>
         </div>
 
+        {items.length > 0 ? (
+          <p className="neighborhood-summary">
+            {includeCount} Include · {excludeCount} Exclude
+          </p>
+        ) : null}
+
         {loading ? (
           <p className="files-muted" role="status">{t.citySearching}</p>
         ) : items.length === 0 ? (
           <p className="files-muted">{t.empty}</p>
         ) : (
-          <div className="neighborhood-groups">
-            {Array.from(cityGroups.entries()).map(([cityId, group]) => (
-              <section className="neighborhood-group" key={cityId}>
-                <h3>{group.name}</h3>
-                <div className="neighborhood-rules">
-                  {group.items.map(({ item, index }) => (
-                    <div className="neighborhood-rule" key={`${item.city_id}-${item.district}`}>
-                      <span className="neighborhood-rule__name">{item.district}</span>
-                      <select
-                        aria-label={`${item.district} preference`}
-                        value={item.mode}
-                        onChange={(event) =>
-                          changeMode(index, event.target.value as PreferenceMode)
-                        }
-                      >
-                        <option value="include">{t.include}</option>
-                        <option value="exclude">{t.exclude}</option>
-                      </select>
-                      <button
-                        type="button"
-                        className="files-btn neighborhood-remove"
-                        onClick={() => removePreference(index)}
-                      >
-                        {t.remove}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
+          <>
+            <div className="neighborhood-bulk-toolbar">
+              <label className="neighborhood-select-all">
+                <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
+                انتخاب همه
+              </label>
+
+              <div className="neighborhood-bulk-actions">
+                <button
+                  type="button"
+                  className="files-btn"
+                  disabled={selectedKeys.size === 0}
+                  onClick={() => bulkSetMode("include")}
+                >
+                  تنظیم به Include
+                </button>
+                <button
+                  type="button"
+                  className="files-btn"
+                  disabled={selectedKeys.size === 0}
+                  onClick={() => bulkSetMode("exclude")}
+                >
+                  تنظیم به Exclude
+                </button>
+                <button
+                  type="button"
+                  className="files-btn files-btn--danger"
+                  disabled={selectedKeys.size === 0}
+                  onClick={bulkRemoveSelected}
+                >
+                  {t.remove} ({selectedKeys.size})
+                </button>
+              </div>
+            </div>
+
+            <div className="neighborhood-groups">
+              {Array.from(cityGroups.entries()).map(([cityId, group]) => (
+                <section className="neighborhood-group" key={cityId}>
+                  <h3>{group.name}</h3>
+                  <div className="neighborhood-rules">
+                    {group.items.map(({ item, index }) => {
+                      const key = rowKey(item);
+                      return (
+                        <div className="neighborhood-rule" key={key}>
+                          <input
+                            type="checkbox"
+                            checked={selectedKeys.has(key)}
+                            onChange={() => toggleSelected(key)}
+                            aria-label={`select ${item.district}`}
+                          />
+                          <span className="neighborhood-rule__name">{item.district}</span>
+                          <span className={`neighborhood-badge neighborhood-badge--${item.mode}`}>
+                            {item.mode === "include" ? t.include : t.exclude}
+                          </span>
+                          <select
+                            aria-label={`${item.district} preference`}
+                            value={item.mode}
+                            onChange={(event) =>
+                              changeMode(index, event.target.value as PreferenceMode)
+                            }
+                          >
+                            <option value="include">{t.include}</option>
+                            <option value="exclude">{t.exclude}</option>
+                          </select>
+                          <button
+                            type="button"
+                            className="files-btn neighborhood-remove"
+                            onClick={() => removePreference(index)}
+                          >
+                            {t.remove}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </>
         )}
 
         <div className="files-actions neighborhood-save">
@@ -371,3 +441,5 @@ useEffect(() => {
     </section>
   );
 }
+
+

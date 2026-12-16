@@ -1,0 +1,127 @@
+/*
+ * Styles for the new DistrictMultiPicker + bulk-action toolbar used by
+ * NeighborhoodPreferences and AgencyNeighborhoodExclusions.
+ *
+ * Import this once from wherever the project's global stylesheet is
+ * assembled (e.g. src/styles/globals.css) - or merge these rules into
+ * your existing neighborhood-* stylesheet if you already have one, so
+ * everything shares the same design tokens.
+ *
+ * Adjust the colors below to match your existing tokens if you have
+ * CSS variables already defined (e.g. var(--border), var(--primary)).
+ */
+
+.district-multi-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.district-mode-toggle {
+  display: inline-flex;
+  width: fit-content;
+  border: 1px solid #3a3f55;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.district-mode-toggle button {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #b8bcd0;
+  padding: 6px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.district-mode-toggle button.is-active.is-include {
+  background: rgba(46, 160, 67, 0.18);
+  color: #3fb950;
+  font-weight: 600;
+}
+
+.district-mode-toggle button.is-active.is-exclude {
+  background: rgba(248, 81, 73, 0.18);
+  color: #f85149;
+  font-weight: 600;
+}
+
+.district-multi-picker .files-autocomplete-options button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.district-multi-picker .files-autocomplete-options button small {
+  margin-inline-start: 8px;
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+/* Bulk-action toolbar above the saved-items list */
+.neighborhood-bulk-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid #2a2e40;
+  margin-bottom: 12px;
+}
+
+.neighborhood-select-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #b8bcd0;
+  cursor: pointer;
+}
+
+.neighborhood-bulk-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.files-btn--danger {
+  color: #f85149;
+  border-color: rgba(248, 81, 73, 0.4);
+}
+
+.files-btn--danger:disabled,
+.neighborhood-bulk-actions .files-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Per-row checkbox + include/exclude badge */
+.neighborhood-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.neighborhood-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.neighborhood-badge--include {
+  background: rgba(46, 160, 67, 0.18);
+  color: #3fb950;
+}
+
+.neighborhood-badge--exclude {
+  background: rgba(248, 81, 73, 0.18);
+  color: #f85149;
+}
+
+.neighborhood-summary {
+  font-size: 12px;
+  color: #8a8fa3;
+  margin: 0 0 10px;
+}
