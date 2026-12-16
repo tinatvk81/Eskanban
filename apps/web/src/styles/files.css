@@ -34,6 +34,7 @@
 .files-table { inline-size: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); }
 .files-table th, .files-table td { padding: 0.75rem 1rem; text-align: start; vertical-align: top; border-block-end: 1px solid var(--border); }
 .files-table th { color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+.files-table tbody tr:hover { background: var(--accent-soft); }
 .files-badge {
   display: inline-block; margin-inline-end: 0.25rem; margin-block-end: 0.25rem; padding: 0.125rem 0.625rem;
   border: 1px solid var(--border); border-radius: 999px; font-size: 0.9rem;
@@ -367,4 +368,127 @@
 .listings-tabs { display: flex; gap: 0.5rem; margin-block-end: 0.5rem; }
 .listings-tabs a[aria-current="page"] {
   background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600;
+}
+
+/* Neighborhood multi-add picker + bulk actions */
+
+.neighborhood-summary {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.neighborhood-rule {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.neighborhood-rule__name {
+  flex: 1 1 10rem;
+}
+
+.neighborhood-rule select {
+  inline-size: auto;
+  min-inline-size: 10rem;
+  flex: 0 0 auto;
+}
+
+.neighborhood-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.neighborhood-badge--include {
+  background: color-mix(in srgb, var(--accent-text) 18%, transparent);
+  color: var(--accent-text);
+}
+
+.neighborhood-badge--exclude {
+  background: color-mix(in srgb, var(--danger, #f87171) 18%, transparent);
+  color: var(--danger, #f87171);
+}
+
+.neighborhood-bulk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.neighborhood-select-all {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.neighborhood-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.files-btn--danger {
+  color: var(--danger, #f87171);
+  border-color: var(--danger, #f87171);
+}
+
+.files-btn--danger:hover {
+  background: color-mix(in srgb, var(--danger, #f87171) 12%, transparent);
+}
+
+.district-multi-picker {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.district-mode-toggle {
+  display: inline-flex;
+  width: fit-content;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.district-mode-toggle button {
+  min-block-size: 40px;
+  padding-inline: 0.9rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.district-mode-toggle button.is-include.is-active {
+  background: color-mix(in srgb, var(--accent-text) 16%, transparent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.district-mode-toggle button.is-exclude.is-active {
+  background: color-mix(in srgb, var(--danger, #f87171) 16%, transparent);
+  color: var(--danger, #f87171);
+  font-weight: 600;
+}
+
+.district-multi-picker .files-autocomplete-options button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 600px) {
+  .neighborhood-bulk-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
