@@ -613,6 +613,10 @@ body:has(.app-sidebar) .topbar .actions > * {
     transform: translateX(0);
   }
 
+  html[dir="rtl"] .app-sidebar--open {
+    transform: translateX(0);
+  }
+
   .app-sidebar__brand {
     margin: 0.25rem 0 0.75rem;
   }
