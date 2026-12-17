@@ -18,6 +18,7 @@ from app.db.models import (
     Role,
     SourceListing,
     User,
+    SourceListingHide,
 )
 from app.domain import sources as source_registry
 from app.domain.listing_urls import external_id_from_url

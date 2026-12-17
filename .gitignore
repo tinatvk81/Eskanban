@@ -31,3 +31,4 @@ next-env.d.ts
 command.txt
 apps/api/.local/
 *.tar.gz
+.claude/

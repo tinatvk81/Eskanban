@@ -9,6 +9,7 @@ from app.db.models.listing import (
     SourceIngestionRun,
     SourceListing,
     SourceListingFieldEvidence,
+    SourceListingHide,
 )
 from app.db.models.mixins import IdMixin, TenantMixin, TimestampMixin
 from app.db.models.neighborhood_preference import NeighborhoodPreference
@@ -33,6 +34,7 @@ __all__ = [
     "Province",
     "SourceIngestionRun",
     "SourceListing",
+    "SourceListingHide",
     "SourceListingFieldEvidence",
     "Role",
     "TenantMixin",
