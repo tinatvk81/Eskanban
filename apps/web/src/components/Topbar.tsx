@@ -35,6 +35,7 @@ export function Topbar({
   const listingsHref = `/${locale}/listings`;
   const usersHref = `/${locale}/users`;
   const neighborhoodsHref = `/${locale}/neighborhoods`;
+  const accountHref = `/${locale}/account`;
 
   return (
     <>
@@ -105,9 +106,14 @@ export function Topbar({
                 <span className="app-sidebar__link is-disabled" aria-disabled="true">
                   {t.navigation.agencySettings}
                 </span>
-                <span className="app-sidebar__link is-disabled" aria-disabled="true">
+                <Link
+                  href={accountHref}
+                  className="app-sidebar__link"
+                  aria-current={path.startsWith("/account") ? "page" : undefined}
+                  onClick={closeSidebar}
+                >
                   {t.navigation.accountSettings}
-                </span>
+                </Link>
                 <span className="app-sidebar__link is-disabled" aria-disabled="true">
                   {t.navigation.regionalSettings}
                 </span>

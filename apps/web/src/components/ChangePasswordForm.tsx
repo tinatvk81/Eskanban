@@ -7,16 +7,27 @@ import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/types";
 import { errorText } from "@/lib/errorText";
 
-export function ChangePasswordForm({ locale, t }: { locale: Locale; t: Messages }) {
+type Props = {
+  locale: Locale;
+  t: Messages;
+  /** Renders without its own title/intro, and on success shows an inline message
+   * and stays on the page instead of redirecting to the dashboard. Used when the
+   * form is embedded under a section heading of its own, e.g. on account settings. */
+  bare?: boolean;
+};
+
+export function ChangePasswordForm({ locale, t, bare = false }: Props) {
   const router = useRouter();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [repeat, setRepeat] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    setSuccess(null);
     if (!current || !next || !repeat) return setError(t.errors.required);
     if (next !== repeat) return setError(t.errors.mismatch);
     setBusy(true);
@@ -36,6 +47,13 @@ export function ChangePasswordForm({ locale, t }: { locale: Locale; t: Messages 
         setError(errorText(t, body?.error?.code));
         return;
       }
+      if (bare) {
+        setCurrent("");
+        setNext("");
+        setRepeat("");
+        setSuccess(t.account.passwordSaved);
+        return;
+      }
       router.replace(`/${locale}/dashboard`);
       router.refresh();
     } catch {
@@ -46,9 +64,13 @@ export function ChangePasswordForm({ locale, t }: { locale: Locale; t: Messages 
   }
 
   return (
-    <form className="card auth-card" onSubmit={onSubmit} noValidate>
-      <h1>{t.auth.changeTitle}</h1>
-      <p className="muted">{t.auth.changeIntro}</p>
+    <form className={bare ? "files-filter" : "card auth-card"} onSubmit={onSubmit} noValidate>
+      {!bare && (
+        <>
+          <h1>{t.auth.changeTitle}</h1>
+          <p className="muted">{t.auth.changeIntro}</p>
+        </>
+      )}
 
       <PasswordInput
         id="current-password"
@@ -84,8 +106,17 @@ export function ChangePasswordForm({ locale, t }: { locale: Locale; t: Messages 
           {error}
         </p>
       )}
+      {success && (
+        <p className="hint" role="status">
+          {success}
+        </p>
+      )}
 
-      <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+      <button
+        type="submit"
+        className={bare ? "files-btn files-btn--primary" : "btn btn-primary btn-block"}
+        disabled={busy}
+      >
         {busy ? t.auth.saving : t.auth.save}
       </button>
     </form>

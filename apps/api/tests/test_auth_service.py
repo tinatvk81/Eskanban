@@ -7,7 +7,9 @@ from sqlalchemy import select
 from app.core.config import get_settings
 from app.core.errors import (
     AccountLocked,
+    EmailTaken,
     InvalidCredentials,
+    InvalidInput,
     NotAuthenticated,
     WrongPassword,
 )
@@ -201,6 +203,43 @@ def test_change_password_flow(db, make_agency):
     assert _user(db, user_id).must_change_password is False
     _login(db, info, password="New-pass-456")
     _fail(db, info, password=PASSWORD)  # old password no longer works
+
+
+def test_update_profile_changes_name_and_email(db, make_agency):
+    info = make_agency("profile")
+    _, _, user_id = _login(db, info)
+    with tenant_session(info["agency_id"], engine=db) as s:
+        user = auth.update_profile(s, user_id, full_name="  New Name  ", email="New@Example.com")
+        s.commit()
+        assert user.full_name == "New Name"
+        assert user.email == "new@example.com"
+    assert _user(db, user_id).email == "new@example.com"
+
+
+def test_update_profile_clears_email_when_blank(db, make_agency):
+    info = make_agency("profile-clear", manager_email="old@example.com")
+    _, _, user_id = _login(db, info)
+    with tenant_session(info["agency_id"], engine=db) as s:
+        user = auth.update_profile(s, user_id, full_name="Same Name", email="   ")
+        s.commit()
+        assert user.email is None
+
+
+def test_update_profile_rejects_invalid_email(db, make_agency):
+    info = make_agency("profile-invalid")
+    _, _, user_id = _login(db, info)
+    with tenant_session(info["agency_id"], engine=db) as s, pytest.raises(InvalidInput):
+        auth.update_profile(s, user_id, full_name="Name", email="not-an-email")
+
+
+def test_update_profile_rejects_duplicate_email(db, make_agency):
+    make_agency("profile-dup", manager_email="taken@example.com")
+    other = make_agency("profile-dup-other")
+    _, _, other_id = _login(db, other)
+    with tenant_session(other["agency_id"], engine=db) as s, pytest.raises(EmailTaken):
+        auth.update_profile(s, other_id, full_name="Name", email="taken@example.com")
+    # the other user's own data is untouched
+    assert _user(db, other_id).email is None
 
 
 def test_reset_password_forces_change_and_revokes_sessions(db, make_agency):

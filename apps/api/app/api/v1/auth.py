@@ -15,6 +15,7 @@ from app.schemas.auth import (
     LoginRequest,
     LoginResponse,
     MeResponse,
+    UpdateProfileRequest,
     UserOut,
 )
 from app.services import auth as auth_service
@@ -70,6 +71,21 @@ def me(
     user = db.get(User, ctx.user_id)
     agency = db.get(Agency, ctx.agency_id)
     return MeResponse(user=UserOut.model_validate(user), agency=AgencyOut.model_validate(agency))
+
+
+@router.put("/me", response_model=UserOut)
+def update_me(
+    body: UpdateProfileRequest,
+    response: Response,
+    ctx: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_tenant_db),
+) -> UserOut:
+    _no_store(response)
+    user = auth_service.update_profile(
+        db, ctx.user_id, full_name=body.full_name, email=body.email
+    )
+    db.commit()
+    return UserOut.model_validate(user)
 
 
 @router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)

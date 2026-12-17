@@ -81,6 +81,7 @@ export type Messages = {
     versionConflict: string;
     notFound: string;
     userNotFound: string;
+    emailTaken: string;
   };
   files: {
     city: string;
@@ -495,5 +496,22 @@ export type Messages = {
     deactivate: string;
     activate: string;
     resetPassword: string;
+  };
+  account: {
+    title: string;
+    intro: string;
+    profileHeading: string;
+    profileIntro: string;
+    nameLabel: string;
+    phoneLabel: string;
+    phoneHint: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    save: string;
+    saving: string;
+    saved: string;
+    securityHeading: string;
+    securityIntro: string;
+    passwordSaved: string;
   };
 };

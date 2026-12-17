@@ -82,4 +82,28 @@ describe("Topbar navigation", () => {
     expect(listings.getAttribute("href")).toBe("/en/listings");
     expect(listings.getAttribute("aria-current")).toBe("page");
   });
+
+  it("links account settings to the account page and marks it current there", () => {
+    render(<Topbar locale="en" t={messages} path="/account" />);
+
+    const account = screen.getByRole("link", { name: "Account settings" });
+    expect(account.getAttribute("href")).toBe("/en/account");
+    expect(account.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("does not mark account settings current on other pages", () => {
+    render(<Topbar locale="en" t={messages} path="/dashboard" />);
+
+    const account = screen.getByRole("link", { name: "Account settings" });
+    expect(account.getAttribute("aria-current")).toBeNull();
+  });
+
+  it("still shows agency and regional settings as disabled placeholders", () => {
+    render(<Topbar locale="en" t={messages} path="/dashboard" />);
+
+    expect(screen.getByText("Agency settings").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText("Language & regional settings").getAttribute("aria-disabled")).toBe(
+      "true",
+    );
+  });
 });

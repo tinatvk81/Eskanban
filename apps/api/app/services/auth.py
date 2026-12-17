@@ -12,11 +12,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import (
     AccountLocked,
+    EmailTaken,
     InvalidCredentials,
     InvalidInput,
     NotAuthenticated,
@@ -35,6 +37,7 @@ from app.core.security import (
     validate_password,
     verify_password,
 )
+from app.core.validation import clean_email, clean_name
 from app.db.models import Agency, AuthSession, Role, User
 from app.db.tenancy import SYSTEM, get_scope
 
@@ -220,6 +223,32 @@ def change_password(
     user.failed_login_attempts = 0
     session.flush()
     revoke_user_sessions(session, user.id, except_session_id=keep_session_id, now=now)
+
+
+def update_profile(
+    session: Session,
+    user_id: uuid.UUID,
+    *,
+    full_name: str,
+    email: str | None,
+) -> User:
+    """Self-service profile edit: full name and (optional) email.
+
+    The phone number is the login identifier and is not editable here.
+    """
+    user = session.get(User, user_id)
+    if user is None:
+        raise UserNotFound("user not found")
+    user.full_name = clean_name(full_name, "full name")
+    user.email = clean_email(email)
+    try:
+        with session.begin_nested():
+            session.flush()
+    except IntegrityError as exc:
+        if "uq_users_email_lower" in str(exc.orig):
+            raise EmailTaken("this email is already registered") from exc
+        raise
+    return user
 
 
 def reset_password(

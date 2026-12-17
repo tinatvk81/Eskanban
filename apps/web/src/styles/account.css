@@ -1,0 +1,15 @@
+/* Self-service account settings (profile + password). Reuses the files-* vocabulary;
+   only layout-specific rules live here. */
+
+.account-page .page-intro {
+  margin: 0 0 var(--space-4, 16px);
+  color: var(--fg-muted, #555);
+}
+
+.account-section {
+  margin-bottom: 32px;
+}
+
+.account-section h2 {
+  margin: 0 0 8px;
+}

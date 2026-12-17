@@ -19,12 +19,12 @@ from app.core.errors import (
 )
 from app.core.phone import normalize_phone
 from app.core.security import hash_password, validate_password
+from app.core.validation import clean_email, clean_name
 from app.db.models import Agency, Plan, Role, User
 from app.db.tenancy import SYSTEM, get_scope
 from app.services.auth import revoke_user_sessions
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 _SEAT_RULES = {
     Plan.SOLO: (1, 1),
@@ -52,22 +52,6 @@ def _validate_seats(plan: Plan, seat_limit: int) -> None:
         raise InvalidInput(f"plan '{plan.value}' allows {span} seats, got {seat_limit}")
 
 
-def _clean_email(email: str | None) -> str | None:
-    if email is None or not email.strip():
-        return None
-    email = email.strip().lower()
-    if not EMAIL_RE.match(email) or len(email) > 254:
-        raise InvalidInput("invalid email address")
-    return email
-
-
-def _clean_name(value: str, label: str, max_len: int = 120) -> str:
-    value = value.strip()
-    if not value or len(value) > max_len:
-        raise InvalidInput(f"{label} must be 1-{max_len} characters")
-    return value
-
-
 def _build_user(
     *,
     agency_id: uuid.UUID | None,
@@ -81,8 +65,8 @@ def _build_user(
     return User(
         agency_id=agency_id,
         phone=normalize_phone(phone),
-        email=_clean_email(email),
-        full_name=_clean_name(full_name, "full name"),
+        email=clean_email(email),
+        full_name=clean_name(full_name, "full name"),
         role=role,
         password_hash=hash_password(password),
         must_change_password=True,  # the person must pick their own password at first login
@@ -118,7 +102,7 @@ def create_agency(
 ) -> tuple[Agency, User]:
     """Provision a new agency with its first manager. Needs a SYSTEM session."""
     _require_system(session)
-    name = _clean_name(name, "agency name")
+    name = clean_name(name, "agency name")
     if not SLUG_RE.match(slug) or not 3 <= len(slug) <= 40:
         raise InvalidInput("slug must be 3-40 chars: lowercase letters, digits, single hyphens")
     _validate_seats(plan, seat_limit)

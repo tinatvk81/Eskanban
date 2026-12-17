@@ -12,6 +12,7 @@ describe("errorText", () => {
     ["version_conflict", "versionConflict"],
     ["property_not_found", "notFound"],
     ["user_not_found", "userNotFound"],
+    ["email_taken", "emailTaken"],
     ["unavailable", "unavailable"],
   ] as const)("maps %s", (code, key) => {
     expect(errorText(fa, code)).toBe(fa.errors[key]);

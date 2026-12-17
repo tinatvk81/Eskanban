@@ -83,6 +83,7 @@ export const en: Messages = {
     versionConflict: "Someone else changed this file. Reload the page and try again.",
     notFound: "This file was not found.",
     userNotFound: "The selected advisor was not found.",
+    emailTaken: "This email is already registered to another account.",
   },
   files: {
     title: "Property files",
@@ -504,5 +505,23 @@ export const en: Messages = {
     deactivate: "Deactivate",
     activate: "Activate",
     resetPassword: "Reset password",
+  },
+  account: {
+    title: "Account settings",
+    intro: "Manage your personal details and account security.",
+    profileHeading: "Account details",
+    profileIntro:
+      "Edit your name and email. Your mobile number is your login id and cannot be changed here.",
+    nameLabel: "Full name",
+    phoneLabel: "Mobile number",
+    phoneHint: "Contact your agency manager to change your mobile number.",
+    emailLabel: "Email (optional)",
+    emailPlaceholder: "name@example.com",
+    save: "Save changes",
+    saving: "Saving…",
+    saved: "Account details updated successfully.",
+    securityHeading: "Password",
+    securityIntro: "Enter your current password to set a new one.",
+    passwordSaved: "Password changed successfully.",
   },
 };

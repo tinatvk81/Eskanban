@@ -34,6 +34,64 @@ def test_me_returns_user_and_agency(client, make_agency):
     assert body["agency"]["seat_limit"] == 3
 
 
+def test_update_profile_changes_name_and_email(client, make_agency):
+    info = make_agency("api-profile")
+    token = login(client, info["phone"])
+    res = client.put(
+        "/api/v1/auth/me",
+        headers=auth(token),
+        json={"full_name": "  New Name  ", "email": "New@Example.com"},
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["full_name"] == "New Name"
+    assert res.json()["email"] == "new@example.com"
+    assert res.headers["cache-control"] == "no-store"
+    again = client.get("/api/v1/auth/me", headers=auth(token))
+    assert again.json()["user"]["email"] == "new@example.com"
+
+
+def test_update_profile_clears_email_with_blank_string(client, make_agency):
+    info = make_agency("api-profile-clear", manager_email="old@example.com")
+    token = login(client, info["phone"])
+    res = client.put(
+        "/api/v1/auth/me", headers=auth(token), json={"full_name": "Same", "email": ""}
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["email"] is None
+
+
+def test_update_profile_rejects_duplicate_email(client, make_agency):
+    make_agency("api-profile-dup", manager_email="taken@example.com")
+    other = make_agency("api-profile-dup-other")
+    token = login(client, other["phone"])
+    res = client.put(
+        "/api/v1/auth/me",
+        headers=auth(token),
+        json={"full_name": "Name", "email": "taken@example.com"},
+    )
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "email_taken"
+
+
+def test_update_profile_validation_errors_are_422(client, make_agency):
+    info = make_agency("api-profile-invalid")
+    token = login(client, info["phone"])
+    missing_name = client.put(
+        "/api/v1/auth/me", headers=auth(token), json={"full_name": "", "email": None}
+    )
+    assert missing_name.status_code == 422
+    bad_email = client.put(
+        "/api/v1/auth/me", headers=auth(token), json={"full_name": "Name", "email": "nope"}
+    )
+    assert bad_email.status_code == 422
+    assert bad_email.json()["error"]["code"] == "invalid_input"
+
+
+def test_update_profile_requires_auth(client):
+    res = client.put("/api/v1/auth/me", json={"full_name": "Name", "email": None})
+    assert res.status_code == 401
+
+
 def test_missing_or_bad_token_is_401(client):
     res = client.get("/api/v1/auth/me")
     assert res.status_code == 401
