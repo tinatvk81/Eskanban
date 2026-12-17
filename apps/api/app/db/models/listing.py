@@ -319,3 +319,34 @@ class ListingInboxPin(IdMixin, TenantMixin, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+# File: apps/api/app/db/models/listing.py
+# اضافه کن به انتهای فایل، بعد از کلاس ListingInboxPin:
+
+class SourceListingHide(IdMixin, TenantMixin, Base):
+    """A personal, permanent 'remove from my view' marker on a not-yet-adopted
+    SourceListing. Scoped to one user; other users (even in the same agency)
+    still see the listing."""
+
+    __tablename__ = "source_listing_hides"
+    __table_args__ = (
+        UniqueConstraint(
+            "source_listing_id", "user_id", name="uq_source_listing_hides_user_listing"
+        ),
+        ForeignKeyConstraint(
+            ["agency_id", "user_id"],
+            ["users.agency_id", "users.id"],
+            ondelete="CASCADE",
+            name="fk_source_listing_hides_agency_user",
+        ),
+        Index("ix_source_listing_hides_user_created", "agency_id", "user_id", "created_at"),
+    )
+
+    source_listing_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("source_listings.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

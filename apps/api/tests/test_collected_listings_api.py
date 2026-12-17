@@ -225,3 +225,73 @@ def test_collected_contacts_are_hidden_from_unassigned_advisor_but_visible_to_ma
     assert assigned["owner_phone"] == "09121112233"
     assert manager["owner_name"] == "Public seller"
     assert manager["owner_phone"] == "09121112233"
+
+
+# File: apps/api/tests/test_collected_listings_api.py
+# به انتهای فایل اضافه کن:
+
+def test_hiding_collected_listing_removes_it_from_own_view(
+    client, db, make_agency, ingestion_clean
+):
+    agency = make_agency("collected-hide-own")
+    token = login(client, agency["phone"])
+    listing = create_source_listing(db)
+
+    before = client.get(BASE + "/collected", headers=auth(token))
+    assert before.json()["total"] == 1
+
+    hidden = client.post(
+        f"{BASE}/collected/{listing.id}/hide",
+        headers=auth(token),
+    )
+    assert hidden.status_code == 200, hidden.text
+
+    after = client.get(BASE + "/collected", headers=auth(token))
+    assert after.json()["total"] == 0
+
+
+def test_hiding_collected_listing_is_idempotent(
+    client, db, make_agency, ingestion_clean
+):
+    agency = make_agency("collected-hide-idempotent")
+    token = login(client, agency["phone"])
+    listing = create_source_listing(db)
+
+    first = client.post(f"{BASE}/collected/{listing.id}/hide", headers=auth(token))
+    second = client.post(f"{BASE}/collected/{listing.id}/hide", headers=auth(token))
+
+    assert first.status_code == 200, first.text
+    assert second.status_code == 200, second.text
+
+
+def test_hiding_collected_listing_does_not_affect_other_users(
+    client, db, make_agency, make_advisor, ingestion_clean
+):
+    agency = make_agency("collected-hide-per-user")
+    advisor_a = make_advisor(agency, name="Advisor A")
+    advisor_b = make_advisor(agency, name="Advisor B")
+    token_a = login(client, advisor_a["phone"])
+    token_b = login(client, advisor_b["phone"])
+    listing = create_source_listing(db)
+
+    client.post(f"{BASE}/collected/{listing.id}/hide", headers=auth(token_a))
+
+    a_view = client.get(BASE + "/collected", headers=auth(token_a))
+    b_view = client.get(BASE + "/collected", headers=auth(token_b))
+
+    assert a_view.json()["total"] == 0
+    assert b_view.json()["total"] == 1
+
+
+def test_hiding_unknown_collected_listing_returns_not_found(
+    client, make_agency
+):
+    agency = make_agency("collected-hide-missing")
+    token = login(client, agency["phone"])
+
+    response = client.post(
+        f"{BASE}/collected/{uuid.uuid4()}/hide",
+        headers=auth(token),
+    )
+
+    assert response.status_code == 404

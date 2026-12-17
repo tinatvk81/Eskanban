@@ -362,6 +362,12 @@ export type Messages = {
       assignee: string;
       adopt: string;
       adopting: string;
+      confirmAdopt: string;
+      confirmHide: string;
+      confirmYes: string;
+      cancel: string;
+      delete: string;
+      hiding: string;
       alreadyAdded: string;
       gone: string;
       pagination: string;

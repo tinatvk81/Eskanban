@@ -290,7 +290,20 @@ def adopt_collected(
     pinned_ids = svc.list_pinned_inbox_ids(db, ctx, [inbox.id])
     return _to_out(db, inbox, listing, is_pinned=inbox.id in pinned_ids)
 
+# File: apps/api/app/api/v1/listings.py
+# بعد از endpoint adopt_collected اضافه کن:
 
+@router.post("/collected/{listing_id}/hide", status_code=200)
+def hide_collected(
+    listing_id: uuid.UUID,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    svc.hide_collected_listing(db, ctx, listing_id)
+    db.commit()
+    return {"hidden": True}
+
+    
 @router.get("", response_model=ListingPage)
 def list_listings(
     status: str | None = Query(default=None, pattern="^(new|dismissed|converted)$"),

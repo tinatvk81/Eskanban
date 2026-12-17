@@ -478,6 +478,7 @@ def list_collected_listings(
                 exclusion_district_expr == district_expr,
             )
         )
+
         # Agency ban applies to every role in the agency, including Manager.
         predicates.append(~matches_agency_exclusion)
 
@@ -516,6 +517,14 @@ def list_collected_listings(
         predicates.append(
             ~matches_exclude & (~has_include_for_city | matches_include)
         )
+        is_hidden_by_user = exists(
+            select(1).where(
+                SourceListingHide.source_listing_id == SourceListing.id,
+                SourceListingHide.user_id == actor.user_id,
+            )
+        )
+        predicates.append(~is_hidden_by_user)
+        
 
     if predicates:
         stmt = stmt.where(*predicates)
@@ -567,6 +576,34 @@ def adopt_collected_listing(
     return inbox, listing
 
 
+
+# File: apps/api/app/services/listings.py
+# تابع جدید را بعد از adopt_collected_listing اضافه کن:
+
+def hide_collected_listing(
+    session: Session, actor: AuthContext, source_listing_id: uuid.UUID
+) -> None:
+    """Permanently remove a not-yet-adopted source listing from this user's own
+    browse view. Idempotent. Does not affect other users or the global listing."""
+    listing = session.get(SourceListing, source_listing_id)
+    if listing is None:
+        raise ListingNotFound("listing not found")
+
+    existing = session.scalar(
+        select(SourceListingHide).where(
+            SourceListingHide.source_listing_id == source_listing_id,
+            SourceListingHide.user_id == actor.user_id,
+        )
+    )
+    if existing is None:
+        session.add(
+            SourceListingHide(
+                agency_id=actor.agency_id,
+                source_listing_id=source_listing_id,
+                user_id=actor.user_id,
+            )
+        )
+        session.flush()
 
 
 def list_collected_districts(

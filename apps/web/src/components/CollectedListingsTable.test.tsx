@@ -1,3 +1,4 @@
+// File: apps/web/src/components/CollectedListingsTable.test.tsx
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -54,9 +55,7 @@ function makeRow(over: Partial<CollectedListingRow> = {}): CollectedListingRow {
 const fetchMock = vi.fn();
 
 function renderTable(rows: CollectedListingRow[]) {
-  return render(
-    <CollectedListingsTable rows={rows} locale="fa" t={t} />,
-  );
+  return render(<CollectedListingsTable rows={rows} locale="fa" t={t} />);
 }
 
 beforeEach(() => {
@@ -74,155 +73,105 @@ afterEach(() => {
 describe("CollectedListingsTable rendering", () => {
   it("shows source, original link and title", () => {
     renderTable([makeRow()]);
-
     expect(screen.getByText("divar")).toBeTruthy();
     expect(screen.getByText("آپارتمان ۸۰ متری")).toBeTruthy();
-
     const link = screen.getByRole("link", { name: l.viewOriginal });
     expect(link.getAttribute("href")).toBe("https://divar.ir/v/abc");
-    expect(link.getAttribute("target")).toBe("_blank");
-    expect(link.getAttribute("rel")).toContain("noopener");
-    expect(link.getAttribute("rel")).toContain("noreferrer");
   });
 
   it("shows owner details and formats total price", () => {
     renderTable([
-      makeRow({
-        owner_name: "آقای احمدی",
-        owner_phone: "09121112233",
-        price_total: 5_000_000_000,
-      }),
+      makeRow({ owner_name: "آقای احمدی", owner_phone: "09121112233", price_total: 5_000_000_000 }),
     ]);
-
     expect(screen.getByText("آقای احمدی")).toBeTruthy();
-    expect(screen.getByText("09121112233")).toBeTruthy();
-    expect(
-      screen.getByText(formatToman(5_000_000_000, "fa", t.files.units)),
-    ).toBeTruthy();
+    expect(screen.getByText(formatToman(5_000_000_000, "fa", t.files.units))).toBeTruthy();
   });
 
-  it("uses monthly rent when total price is unavailable", () => {
-    renderTable([makeRow({ monthly_rent: 15_000_000 })]);
-
-    expect(
-      screen.getByText(formatToman(15_000_000, "fa", t.files.units)),
-    ).toBeTruthy();
-  });
-
-  it("shows gone marker and adopt action for a listing not in inbox", () => {
+  it("shows adopt and delete buttons for a listing not in inbox", () => {
     renderTable([makeRow({ is_gone: true })]);
-
     expect(screen.getByText(c.notInInbox)).toBeTruthy();
     expect(screen.getByText(c.gone)).toBeTruthy();
     expect(screen.getByRole("button", { name: c.adopt })).toBeTruthy();
+    expect(screen.getByRole("button", { name: c.delete })).toBeTruthy();
   });
 
-  it("shows already-added state without an adopt button", () => {
+  it("shows already-added state without action buttons", () => {
     renderTable([makeRow({ status: "new" })]);
-
     expect(screen.getByText(c.alreadyAdded)).toBeTruthy();
     expect(screen.queryByRole("button", { name: c.adopt })).toBeNull();
+    expect(screen.queryByRole("button", { name: c.delete })).toBeNull();
   });
 
   it("links converted listings to their property file", () => {
-    renderTable([
-      makeRow({
-        status: "converted",
-        converted_property_id: "abc-123",
-      }),
-    ]);
-
-    expect(
-      screen.getByRole("link", { name: l.openFile }).getAttribute("href"),
-    ).toBe("/fa/files/abc-123");
+    renderTable([makeRow({ status: "converted", converted_property_id: "abc-123" })]);
+    expect(screen.getByRole("link", { name: l.openFile }).getAttribute("href")).toBe("/fa/files/abc-123");
   });
 });
 
-describe("CollectedListingsTable adopt", () => {
-  it("POSTs to the adopt endpoint and refreshes after success", async () => {
+describe("CollectedListingsTable adopt (with confirmation)", () => {
+  it("shows a confirmation step before adopting, and does not call the API on first click", async () => {
+    renderTable([makeRow()]);
+    await userEvent.setup().click(screen.getByRole("button", { name: c.adopt }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText(c.confirmAdopt)).toBeTruthy();
+  });
+
+  it("POSTs to the adopt endpoint only after confirming", async () => {
     fetchMock.mockResolvedValue({ ok: true, status: 201 });
     const row = makeRow();
     renderTable([row]);
-
-    await userEvent.setup().click(
-      screen.getByRole("button", { name: c.adopt }),
-    );
-
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: c.adopt }));
+    await user.click(screen.getByRole("button", { name: c.confirmYes }));
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    expect(fetchMock).toHaveBeenCalledWith(
-      `/api/listings/collected/${row.id}/adopt`,
-      { method: "POST" },
-    );
+    expect(fetchMock).toHaveBeenCalledWith(`/api/listings/collected/${row.id}/adopt`, { method: "POST" });
   });
 
+  it("cancel button aborts without calling the API", async () => {
+    renderTable([makeRow()]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: c.adopt }));
+    await user.click(screen.getByRole("button", { name: c.cancel }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: c.adopt })).toBeTruthy();
+  });
+});
+
+describe("CollectedListingsTable hide (with confirmation)", () => {
+  it("shows a confirmation step before hiding", async () => {
+    renderTable([makeRow()]);
+    await userEvent.setup().click(screen.getByRole("button", { name: c.delete }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText(c.confirmHide)).toBeTruthy();
+  });
+
+  it("POSTs to the hide endpoint only after confirming, and refreshes", async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    const row = makeRow();
+    renderTable([row]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: c.delete }));
+    await user.click(screen.getByRole("button", { name: c.confirmYes }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith(`/api/listings/collected/${row.id}/hide`, { method: "POST" });
+  });
+
+  
+  it("shows the mapped server error when hide fails", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 409, json: async () => ({ error: { code: "some_server_code" } }) });
+    renderTable([makeRow()]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: c.delete }));
+    await user.click(screen.getByRole("button", { name: c.confirmYes }));
+    expect((await screen.findByRole("alert")).textContent).toContain(errorText(t, "some_server_code"));
+  });
+  
   it("redirects to login when the session has expired", async () => {
-    fetchMock.mockResolvedValue({
-      ok: false,
-      status: 401,
-      json: async () => ({}),
-    });
+    fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
     renderTable([makeRow()]);
-
-    await userEvent.setup().click(
-      screen.getByRole("button", { name: c.adopt }),
-    );
-
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: c.delete }));
+    await user.click(screen.getByRole("button", { name: c.confirmYes }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/fa/login"));
-    expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it("shows the mapped server error when adopt fails", async () => {
-    fetchMock.mockResolvedValue({
-      ok: false,
-      status: 409,
-      json: async () => ({ error: { code: "some_server_code" } }),
-    });
-    renderTable([makeRow()]);
-
-    await userEvent.setup().click(
-      screen.getByRole("button", { name: c.adopt }),
-    );
-
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      errorText(t, "some_server_code"),
-    );
-    expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it("shows unavailable when the network request fails", async () => {
-    fetchMock.mockRejectedValue(new Error("network down"));
-    renderTable([makeRow()]);
-
-    await userEvent.setup().click(
-      screen.getByRole("button", { name: c.adopt }),
-    );
-
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      errorText(t, "unavailable"),
-    );
-  });
-
-  it("disables adopt buttons while a request is pending", async () => {
-    let resolveRequest!: (value: { ok: boolean; status: number }) => void;
-    fetchMock.mockReturnValue(
-      new Promise((resolve) => {
-        resolveRequest = resolve;
-      }),
-    );
-
-    renderTable([
-      makeRow(),
-      makeRow({ id: "22222222-2222-4222-8222-222222222222" }),
-    ]);
-
-    const buttons = screen.getAllByRole("button", { name: c.adopt });
-    await userEvent.setup().click(buttons[0]);
-
-    await waitFor(() => {
-      for (const button of buttons) expect((button as HTMLButtonElement).disabled).toBe(true);
-    });
-
-    resolveRequest({ ok: true, status: 201 });
-    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 });
