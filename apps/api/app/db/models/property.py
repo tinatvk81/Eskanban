@@ -17,6 +17,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     func,
     text,
@@ -107,6 +108,12 @@ class Property(IdMixin, TimestampMixin, TenantMixin, Base):
     # --- provenance (F7): set when this file came from a discovered listing ---
     source: Mapped[str | None] = mapped_column(String(30), nullable=True)
     source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Set when this file was created from a collected SourceListing. Nullable: ordinary
+    # files have no origin. (owner_user_id, source_listing_id) is unique so one user can
+    # create at most one file from the same collected listing.
+    source_listing_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("source_listings.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
 
     # --- prices (whole Toman) ---
     price_total: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # sale / presale
@@ -205,6 +212,9 @@ class Property(IdMixin, TimestampMixin, TenantMixin, Base):
         Index("ix_properties_contract_end_date", "contract_end_date"),
         Index("ix_properties_property_types_gin", "property_types", postgresql_using="gin"),
         Index("ix_properties_amenities_gin", "amenities", postgresql_using="gin"),
+        UniqueConstraint(
+            "owner_user_id", "source_listing_id", name="uq_properties_owner_source"
+        ),
     )
 
 

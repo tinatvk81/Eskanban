@@ -96,3 +96,21 @@ class PasswordChangeRequired(Forbidden):
 
 class ListingNotFound(DomainError):
     code = "listing_not_found"
+
+
+class ListingAlreadyAdded(DomainError):
+    """The current user already turned this collected listing into a property file."""
+
+    code = "listing_already_added"
+
+
+class MissingPropertyValues(InvalidInput):
+    """A collected listing lacks required property values (city/deal type)."""
+
+    code = "missing_property_values"
+
+    def __init__(self, fields: list[str]) -> None:
+        self.fields = fields
+        super().__init__(
+            "missing required values: " + ", ".join(fields) + "; supply them in the request"
+        )

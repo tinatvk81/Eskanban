@@ -126,7 +126,7 @@ export function IngestionStatusPanel({
                 )}
 
                 <Link
-                  href={`/${locale}/listings?source=${source.key}`}
+                  href={`/${locale}/listings/collected?source=${source.key}`}
                   className={`ingestion-source-open ingestion-source-open--${source.key}`}
                 >
                   {messages.viewSource.replace("{source}", label)}

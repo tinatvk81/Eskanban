@@ -3,9 +3,17 @@ from datetime import date
 from typing import Any
 
 from sqlalchemy import delete, exists, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
-from app.core.errors import Forbidden, InvalidInput, ListingNotFound, UserNotFound
+from app.core.errors import (
+    Forbidden,
+    InvalidInput,
+    ListingAlreadyAdded,
+    ListingNotFound,
+    MissingPropertyValues,
+    UserNotFound,
+)
 from app.core.text import normalize_text
 from app.db.models import (
     AgencyNeighborhoodExclusion,
@@ -15,8 +23,10 @@ from app.db.models import (
     ListingInboxPin,
     Neighborhood,
     NeighborhoodPreference,
+    Property,
     Role,
     SourceListing,
+    SourceListingPin,
     User,
     SourceListingHide,
 )
@@ -438,16 +448,17 @@ def list_collected_listings(
 ):
     """List globally collected ads with composable filters.
 
-    The collected listings are global. Inbox state is tenant-scoped
-    through the current session and the outer join.
+    The collected listings are global and returned once per SourceListing. The
+    inbox join is constrained to the actor's own agency, so a foreign agency's
+    inbox row can neither duplicate a listing nor leak its status/assignee.
     """
-    stmt = (
-        select(SourceListing, ListingInbox)
-        .outerjoin(
+    stmt = select(SourceListing, ListingInbox)
+    if actor is not None:
+        stmt = stmt.outerjoin(
             ListingInbox,
-            ListingInbox.source_listing_id == SourceListing.id,
+            (ListingInbox.source_listing_id == SourceListing.id)
+            & (ListingInbox.agency_id == actor.agency_id),
         )
-    )
     count_stmt = select(func.count()).select_from(SourceListing)
 
     predicates = []
@@ -622,6 +633,178 @@ def hide_collected_listing(
             )
         )
         session.flush()
+
+
+# Fields copied from a SourceListing onto the property file created from it.
+# The request may only supply the required values the listing is missing;
+# nothing is ever fabricated.
+_SOURCE_PROPERTY_FIELDS = (
+    "owner_name",
+    "owner_phone",
+    "address",
+    "location_url",
+    "city_id",
+    "district",
+    "deal_type",
+    "property_types",
+    "land_area_m2",
+    "built_area_m2",
+    "rooms",
+    "floor",
+    "total_floors",
+    "total_units",
+    "build_year",
+    "direction",
+    "is_corner",
+    "amenities",
+    "custom_amenities",
+    "document_type",
+    "document_note",
+    "ownership_dang",
+    "is_divided",
+    "deed_scope",
+    "ownership_kind",
+    "occupancy",
+    "vacate_date",
+    "price_total",
+    "price_per_m2",
+    "deposit",
+    "monthly_rent",
+    "convertible_options",
+    "price_note",
+    "contract_end_date",
+    "delivery_date",
+    "payment_terms",
+)
+
+_ALREADY_ADDED_MESSAGE = "you already created a property file from this listing"
+
+
+def collected_personal_state(
+    session: Session, actor: AuthContext, source_listing_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, dict[str, Any]]:
+    """Per-listing personal state for the current actor only.
+
+    Returns {listing_id: {is_pinned, already_added, property_id}}. A pin is read
+    from SourceListingPin (never from the agency inbox pins); already_added is
+    true when this user already owns a property file created from the listing,
+    even if the file was later soft-deleted (the DB constraint still allows only
+    one file per user per source listing).
+    """
+    state = {
+        listing_id: {"is_pinned": False, "already_added": False, "property_id": None}
+        for listing_id in source_listing_ids
+    }
+    if not source_listing_ids:
+        return state
+
+    pinned_ids = set(
+        session.scalars(
+            select(SourceListingPin.source_listing_id).where(
+                SourceListingPin.user_id == actor.user_id,
+                SourceListingPin.source_listing_id.in_(source_listing_ids),
+            )
+        ).all()
+    )
+    for listing_id in pinned_ids:
+        state[listing_id]["is_pinned"] = True
+
+    prop_rows = session.execute(
+        select(Property.source_listing_id, Property.id, Property.deleted_at).where(
+            Property.owner_user_id == actor.user_id,
+            Property.source_listing_id.in_(source_listing_ids),
+        )
+    ).all()
+    for source_listing_id, property_id, deleted_at in prop_rows:
+        state[source_listing_id]["already_added"] = True
+        if deleted_at is None:
+            state[source_listing_id]["property_id"] = property_id
+    return state
+
+
+def set_collected_pin(
+    session: Session, actor: AuthContext, source_listing_id: uuid.UUID, *, pinned: bool
+) -> SourceListing:
+    """Pin/unpin a collected listing for the current user only. Idempotent.
+
+    Never touches ListingInboxPin: the agency inbox keeps its own pin workflow.
+    """
+    listing = session.get(SourceListing, source_listing_id)
+    if listing is None:
+        raise ListingNotFound("listing not found")
+    existing = session.scalar(
+        select(SourceListingPin).where(
+            SourceListingPin.source_listing_id == source_listing_id,
+            SourceListingPin.user_id == actor.user_id,
+        )
+    )
+    if pinned and existing is None:
+        session.add(
+            SourceListingPin(
+                agency_id=actor.agency_id,
+                source_listing_id=source_listing_id,
+                user_id=actor.user_id,
+            )
+        )
+        session.flush()
+    elif not pinned and existing is not None:
+        session.delete(existing)
+        session.flush()
+    return listing
+
+
+def add_collected_listing_to_property(
+    session: Session,
+    actor: AuthContext,
+    source_listing_id: uuid.UUID,
+    supplied: dict[str, Any],
+) -> Property:
+    """Create the current user's own property file from a collected listing, once.
+
+    Only the required values the listing is missing (city/deal type) may be
+    supplied; everything else is copied from the source record. The resulting
+    file is owned by the actor and never touches ListingInbox.
+    """
+    listing = session.get(SourceListing, source_listing_id)
+    if listing is None:
+        raise ListingNotFound("listing not found")
+
+    existing = session.scalar(
+        select(Property.id).where(
+            Property.owner_user_id == actor.user_id,
+            Property.source_listing_id == source_listing_id,
+        )
+    )
+    if existing is not None:
+        raise ListingAlreadyAdded(_ALREADY_ADDED_MESSAGE)
+
+    values = {
+        name: getattr(listing, name)
+        for name in _SOURCE_PROPERTY_FIELDS
+        if getattr(listing, name) is not None
+    }
+    for name in ("city_id", "deal_type"):
+        supplied_value = supplied.get(name)
+        if supplied_value not in (None, ""):
+            values[name] = supplied_value
+
+    missing = [name for name in ("city_id", "deal_type") if values.get(name) is None]
+    if missing:
+        raise MissingPropertyValues(missing)
+
+    try:
+        prop = create_property(session, actor, values)
+    except IntegrityError as exc:
+        # The DB unique constraint (owner_user_id, source_listing_id) is the final
+        # concurrency guard, e.g. a second browser tab racing the first request.
+        session.rollback()
+        raise ListingAlreadyAdded(_ALREADY_ADDED_MESSAGE) from exc
+
+    prop.source = listing.source
+    prop.source_url = listing.url
+    prop.source_listing_id = listing.id
+    session.flush()
+    return prop
 
 
 def list_collected_districts(

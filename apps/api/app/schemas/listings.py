@@ -164,6 +164,10 @@ class CollectedListingOut(BaseModel):
     converted_property_id: uuid.UUID | None = None
     assigned_user_id: uuid.UUID | None = None
     assigned_user_name: str | None = None
+    # Personal state of the current actor only (never another user's):
+    is_pinned: bool = False
+    already_added: bool = False
+    property_id: uuid.UUID | None = None
 
     model_config = {"from_attributes": True}
 
@@ -174,6 +178,25 @@ class CollectedListingPage(BaseModel):
     page: int
     page_size: int
     total_pages: int
+
+
+class AddToPropertyIn(BaseModel):
+    """Only the required property values a collected listing may be missing.
+
+    Everything else is copied from the source listing; no fabricated data.
+    """
+
+    city_id: int | None = Field(default=None, ge=1)
+    deal_type: str | None = Field(default=None, pattern="^(sale|presale|rent|mortgage)$")
+
+
+class AddToPropertyOut(BaseModel):
+    property_id: uuid.UUID
+    deal_type: str
+    city_id: int
+    district: str | None = None
+    source: str | None = None
+    source_url: str | None = None
 
 
 class NeighborhoodPreferenceIn(BaseModel):

@@ -106,6 +106,8 @@ export type Messages = {
     notFound: string;
     userNotFound: string;
     emailTaken: string;
+    listingAlreadyAdded: string;
+    missingPropertyValues: string;
   };
   files: {
     city: string;
@@ -464,6 +466,17 @@ export type Messages = {
       previous: string;
       next: string;
       pageOf: string;
+      pin: string;
+      unpin: string;
+      pinning: string;
+      unpinning: string;
+      hideButton: string;
+      addToProperty: string;
+      addingToProperty: string;
+      addedToFiles: string;
+      viewFile: string;
+      missingValues: string;
+      pageSizeLabel: string;
     };
     ingestion: {
       title: string;

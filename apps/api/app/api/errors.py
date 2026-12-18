@@ -14,6 +14,8 @@ _STATUS: dict[type[e.DomainError], int] = {
     e.UserNotFound: 404,
     e.PropertyNotFound: 404,
     e.ListingNotFound: 404,
+    e.ListingAlreadyAdded: 409,
+    e.MissingPropertyValues: 422,
     e.VersionConflict: 409,
     e.CityNotFound: 422,
     e.InvalidCredentials: 401,

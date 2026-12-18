@@ -350,3 +350,33 @@ class SourceListingHide(IdMixin, TenantMixin, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class SourceListingPin(IdMixin, TenantMixin, Base):
+    """A personal pin on a collected SourceListing, belonging to one user.
+
+    Deliberately separate from ListingInboxPin (which pins an agency inbox row):
+    a collected-catalogue pin is per user and never touches the inbox workflow.
+    """
+
+    __tablename__ = "source_listing_pins"
+    __table_args__ = (
+        UniqueConstraint(
+            "source_listing_id", "user_id", name="uq_source_listing_pins_user_listing"
+        ),
+        ForeignKeyConstraint(
+            ["agency_id", "user_id"],
+            ["users.agency_id", "users.id"],
+            ondelete="CASCADE",
+            name="fk_source_listing_pins_agency_user",
+        ),
+        Index("ix_source_listing_pins_user_created", "agency_id", "user_id", "created_at"),
+    )
+
+    source_listing_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("source_listings.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

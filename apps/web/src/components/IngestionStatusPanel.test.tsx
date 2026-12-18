@@ -50,9 +50,9 @@ describe("IngestionStatusPanel", () => {
     const link = screen.getByText(
       messages.viewSource.replace("{source}", "شیپور"),
     );
-    expect(link.getAttribute("href")).toBe("/fa/listings?source=sheypoor");
+    expect(link.getAttribute("href")).toBe("/fa/listings/collected?source=sheypoor");
     expect(screen.getByText(messages.viewSource.replace("{source}", "دیوار")).getAttribute("href"))
-      .toBe("/fa/listings?source=divar");
+      .toBe("/fa/listings/collected?source=divar");
   });
 
   it("keeps run timestamps and counters hidden behind the details toggle", () => {
@@ -97,7 +97,7 @@ describe("IngestionStatusPanel", () => {
     expect(details?.textContent).toContain("4");
     expect(details?.textContent).toContain("1");
     expect(screen.getByText("View Sheypoor listings").getAttribute("href"))
-      .toBe("/en/listings?source=sheypoor");
+      .toBe("/en/listings/collected?source=sheypoor");
   });
 
   it("shows a translated error without exposing backend details", () => {

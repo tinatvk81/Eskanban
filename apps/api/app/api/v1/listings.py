@@ -11,6 +11,8 @@ from app.domain.sources import SOURCES
 from app.domain.vocab import DEAL_TYPES, PROPERTY_TYPES, keys
 from app.schemas.listings import (
     AddFromLinkIn,
+    AddToPropertyIn,
+    AddToPropertyOut,
     AgencyNeighborhoodExclusionPage,
     AgencyNeighborhoodExclusionReplaceIn,
     CollectedListingOut,
@@ -255,6 +257,7 @@ def list_collected(
         posted_after=posted_after, city_id=city_id, deal_type=deal_type,
         property_type=property_type, district=district, actor=ctx,
     )
+    personal = svc.collected_personal_state(db, ctx, [listing.id for listing, _ in rows])
     items = []
     for listing, inbox in rows:
         item = CollectedListingOut.model_validate(listing)
@@ -272,6 +275,13 @@ def list_collected(
             inbox is None or inbox.assigned_user_id != ctx.user_id
         ):
             item = item.model_copy(update={"owner_name": None, "owner_phone": None})
+        # Personal state (pin / already added) is always the current actor's own.
+        state = personal[listing.id]
+        item = item.model_copy(update={
+            "is_pinned": state["is_pinned"],
+            "already_added": state["already_added"],
+            "property_id": state["property_id"],
+        })
         items.append(item)
     total_pages = (total + page_size - 1) // page_size if total else 0
     return CollectedListingPage(
@@ -302,6 +312,53 @@ def hide_collected(
     svc.hide_collected_listing(db, ctx, listing_id)
     db.commit()
     return {"hidden": True}
+
+
+@router.post("/collected/{listing_id}/pin", status_code=200)
+def pin_collected(
+    listing_id: uuid.UUID,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    svc.set_collected_pin(db, ctx, listing_id, pinned=True)
+    db.commit()
+    return {"pinned": True}
+
+
+@router.post("/collected/{listing_id}/unpin", status_code=200)
+def unpin_collected(
+    listing_id: uuid.UUID,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    svc.set_collected_pin(db, ctx, listing_id, pinned=False)
+    db.commit()
+    return {"pinned": False}
+
+
+@router.post(
+    "/collected/{listing_id}/add-to-property",
+    response_model=AddToPropertyOut,
+    status_code=201,
+)
+def add_collected_to_property(
+    listing_id: uuid.UUID,
+    body: AddToPropertyIn | None = None,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    prop = svc.add_collected_listing_to_property(
+        db, ctx, listing_id, body.model_dump() if body is not None else {}
+    )
+    db.commit()
+    return AddToPropertyOut(
+        property_id=prop.id,
+        deal_type=prop.deal_type,
+        city_id=prop.city_id,
+        district=prop.district,
+        source=prop.source,
+        source_url=prop.source_url,
+    )
 
     
 @router.get("", response_model=ListingPage)

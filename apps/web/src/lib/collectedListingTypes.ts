@@ -4,6 +4,10 @@ export type CollectedListingRow = Omit<ListingRow, "status" | "assigned_user_id"
   status: ListingStatus | null;
   assigned_user_id: string | null;
   assigned_user_name: string | null;
+  // Personal state of the current user only (from the collected catalogue API).
+  is_pinned: boolean;
+  already_added: boolean;
+  property_id: string | null;
 };
 
 export type CollectedListingPage = {

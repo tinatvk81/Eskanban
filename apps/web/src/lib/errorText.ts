@@ -26,6 +26,10 @@ export function errorText(
       return t.errors.notFound;
     case "user_not_found":
       return t.errors.userNotFound;
+    case "listing_already_added":
+      return t.errors.listingAlreadyAdded;
+    case "missing_property_values":
+      return t.errors.missingPropertyValues;
     case "email_taken":
       return t.errors.emailTaken;
     case "unavailable":
