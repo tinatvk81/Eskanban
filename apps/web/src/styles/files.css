@@ -31,8 +31,13 @@
   outline: 3px solid var(--accent-text); outline-offset: 2px;
 }
 
-.files-table-wrap { overflow-x: auto; }
-.files-table { inline-size: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); }
+.files-table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.files-table { inline-size: 100%; border-collapse: collapse; background: transparent; border: 0; }
 .files-table th, .files-table td { padding: 0.75rem 1rem; text-align: start; vertical-align: top; border-block-end: 1px solid var(--border); }
 .files-table th { color: var(--text-muted); font-weight: 600; white-space: nowrap; }
 .files-table tbody tr:hover { background: var(--accent-soft); }
@@ -610,4 +615,20 @@
     flex-direction: column;
     align-items: stretch;
   }
+}
+
+
+/* AI-reference polish: tinted header row, rounded table card, pill pager */
+.files-table thead th { background: var(--bg); }
+.files-table tbody tr:last-child td { border-block-end: 0; }
+.files-pager > span {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
 }

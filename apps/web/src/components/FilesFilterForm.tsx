@@ -5,6 +5,7 @@ import type { Messages } from "@/i18n/messages/types";
 import { SORTS, STATUSES, uiQuery, type FileFilters } from "@/lib/propertyQuery";
 import type { VocabMap } from "@/lib/propertyTypes";
 import { CityAutocomplete } from "@/components/CityAutocomplete";
+import type { AdvisorOption } from "@/components/PropertyActions";
 
 type City = {
   id: number;
@@ -19,6 +20,8 @@ type Props = {
   filters: FileFilters;
   vocab: VocabMap;
   initialCity: City | null;
+  isManager: boolean;
+  advisors: AdvisorOption[];
 };
 
 const SORT_LABEL: Record<(typeof SORTS)[number], keyof Messages["files"]["sortOptions"]> = {
@@ -52,6 +55,8 @@ export function FilesFilterForm({
   filters,
   vocab,
   initialCity,
+  isManager,
+  advisors,
 }: Props) {
   const f = t.files;
 
@@ -65,7 +70,8 @@ export function FilesFilterForm({
       filters.urgent ||
       filters.fav ||
       filters.city ||
-      filters.district,
+      filters.district ||
+      filters.advisor,
   );
 
   return (
@@ -133,6 +139,18 @@ export function FilesFilterForm({
             ))}
           </select>
         </label>
+
+        {isManager ? (
+          <label className="files-field">
+            <span>{f.columns.advisor}</span>
+            <select name="advisor" defaultValue={filters.advisor}>
+              <option value="">{f.all}</option>
+              {advisors.map((u) => (
+                <option key={u.id} value={u.id}>{u.full_name}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </div>
 
       <details className="files-more" open={hasAdvanced}>

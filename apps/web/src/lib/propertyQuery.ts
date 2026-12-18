@@ -31,6 +31,7 @@ export type FileFilters = {
   page: number;
   city: string; // city ID
 district: string;
+  advisor: string; // manager-only: filter by advisor user id
 };
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -62,6 +63,9 @@ export function parseFilters(raw: RawParams): FileFilters {
     page: Math.max(1, Number.parseInt(digits(first(raw.page), 6) || "1", 10)),
     city: digits(first(raw.city), 10),
     district: (first(raw.district) ?? "").trim().slice(0, 80),
+    advisor: /^[A-Za-z0-9_-]{1,64}$/.test(first(raw.advisor) ?? "")
+      ? (first(raw.advisor) ?? "").trim()
+      : "",
   };
 }
 
@@ -83,6 +87,7 @@ export function buildApiQuery(f: FileFilters): string {
   if (f.fav) p.set("favorites_only", "true");
   if (f.city) p.set("city_id", f.city);
   if (f.district) p.set("district", f.district);
+  if (f.advisor) p.set("owner_user_id", f.advisor);
   const [sortBy, order] = f.sort.split(":");
   p.set("sort_by", sortBy);
   p.set("order", order);
@@ -109,6 +114,7 @@ export function uiQuery(f: FileFilters, page: number = f.page): string {
   if (page > 1) p.set("page", String(page));
   if (f.city) p.set("city", f.city);
   if (f.district) p.set("district", f.district);
+  if (f.advisor) p.set("advisor", f.advisor);
   return p.toString();
 }
 

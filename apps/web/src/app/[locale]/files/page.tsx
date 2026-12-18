@@ -112,6 +112,8 @@ const advisors: AdvisorOption[] =
         filters={filters}
         vocab={vocab}
         initialCity={initialCity}
+        isManager={isManager}
+        advisors={advisors}
       />
       {!list.ok ? (
         <p className="alert" role="alert">
