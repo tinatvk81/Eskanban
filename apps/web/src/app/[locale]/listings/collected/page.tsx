@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { CityAutocomplete } from "@/components/CityAutocomplete";
 import { CollectedCatalogue } from "@/components/CollectedCatalogue";
 import { Topbar } from "@/components/Topbar";
 import "@/styles/ingestion.css";
@@ -18,6 +19,13 @@ type SourceTab = (typeof SOURCE_TABS)[number];
 const PAGE_SIZES = [8, 10, 20] as const;
 const DEFAULT_PAGE_SIZE = 10;
 
+type CityOption = {
+  id: number;
+  name: string;
+  province_id: number;
+  province_name: string;
+};
+
 export default async function CollectedListingsPage({
   params,
   searchParams,
@@ -26,6 +34,7 @@ export default async function CollectedListingsPage({
   searchParams?: Promise<{
     source?: string;
     q?: string;
+    city?: string;
     district?: string;
     deal_type?: string;
     page?: string;
@@ -60,20 +69,25 @@ export default async function CollectedListingsPage({
       : "";
   const searchQuery = query.q ? query.q.trim().slice(0, 120) : "";
   const district = query.district ? query.district.trim().slice(0, 100) : "";
+  const cityId = query.city && /^[1-9]\d{0,9}$/.test(query.city) ? query.city : "";
   const selectedDealType = query.deal_type && /^[a-z_]+$/.test(query.deal_type) ? query.deal_type : "";
   const page = query.page && /^[1-9]\d*$/.test(query.page) ? Number(query.page) : 1;
   const pageSize = query.page_size && (PAGE_SIZES as readonly number[]).includes(Number(query.page_size))
     ? Number(query.page_size)
     : DEFAULT_PAGE_SIZE;
 
-  const [vocabResult, listResult] = await Promise.all([
+  const [vocabResult, cityResult, listResult] = await Promise.all([
     apiFetch<VocabMap>("/api/v1/vocab", { token }),
+    cityId
+      ? apiFetch<CityOption>(`/api/v1/geo/cities/${cityId}`, { token })
+      : Promise.resolve(null),
     (async () => {
       const listQuery = new URLSearchParams();
       listQuery.set("page", String(page));
       listQuery.set("page_size", String(pageSize));
       if (selectedSource) listQuery.set("source", selectedSource);
       if (searchQuery) listQuery.set("q", searchQuery);
+      if (cityId) listQuery.set("city_id", cityId);
       if (district) listQuery.set("district", district);
       if (selectedDealType) listQuery.set("deal_type", selectedDealType);
       return apiFetch<CollectedListingPage>(
@@ -82,6 +96,8 @@ export default async function CollectedListingsPage({
       );
     })(),
   ]);
+
+  const initialCity = cityResult && cityResult.ok ? cityResult.data : null;
   if (!listResult.ok && listResult.status === 401) redirect(`/${locale}/login`);
   const vocab: VocabMap = vocabResult.ok ? vocabResult.data : {};
   const data = listResult.ok ? listResult.data : null;
@@ -90,6 +106,7 @@ export default async function CollectedListingsPage({
     const q = new URLSearchParams();
     if (selectedSource) q.set("source", selectedSource);
     if (searchQuery) q.set("q", searchQuery);
+    if (cityId) q.set("city", cityId);
     if (district) q.set("district", district);
     if (selectedDealType) q.set("deal_type", selectedDealType);
     if (pageSize !== DEFAULT_PAGE_SIZE) q.set("page_size", String(pageSize));
@@ -127,16 +144,19 @@ export default async function CollectedListingsPage({
             ))}
           </select>
         </label>
-        <label className="files-field">
-          <span>{c.districtLabel}</span>
-          <input
-            type="text"
-            name="district"
-            maxLength={100}
-            defaultValue={district}
-            placeholder={c.allDistricts}
-          />
-        </label>
+        <CityAutocomplete
+          initialCity={initialCity}
+          initialDistrict={district}
+          labels={{
+            city: t.files.city,
+            district: t.files.district,
+            cityPlaceholder: t.files.cityPlaceholder,
+            districtPlaceholder: t.files.districtPlaceholder,
+            citySearching: t.files.citySearching,
+            cityNoResults: t.files.cityNoResults,
+            districtHint: t.files.districtHint,
+          }}
+        />
         <label className="files-field">
           <span>{c.dealTypeLabel}</span>
           <select name="deal_type" defaultValue={selectedDealType}>
