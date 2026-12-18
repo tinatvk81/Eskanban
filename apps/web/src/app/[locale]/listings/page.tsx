@@ -16,7 +16,7 @@ import { getCurrentUser, getSessionToken } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-// Tab order requested by the owner: Divar, Sheypoor, iHome, Kilid.
+// Source order requested by the owner: Divar, Sheypoor, iHome, Kilid.
 const SOURCE_TABS = ["divar", "sheypoor", "ihome", "kilid"] as const;
 type SourceTab = (typeof SOURCE_TABS)[number];
 const PAGE_SIZE = 20;
@@ -72,7 +72,8 @@ export default async function ListingsPage({
   const c = l.collected;
   const ingestionData = ingestionResult?.ok === true ? ingestionResult.data : null;
 
-  const statuses = ["new", "dismissed", "converted"] as const;
+  // "all" is a UI-only value: the API receives no status filter in that case.
+  const statuses = ["new", "dismissed", "converted", "all"] as const;
   const selectedStatus = query.status && statuses.includes(query.status as (typeof statuses)[number])
     ? query.status
     : "new";
@@ -86,7 +87,7 @@ export default async function ListingsPage({
   const page = query.page && /^[1-9]\d*$/.test(query.page) ? Number(query.page) : 1;
 
   const listQuery = new URLSearchParams();
-  if (selectedStatus) listQuery.set("status", selectedStatus);
+  if (selectedStatus !== "all") listQuery.set("status", selectedStatus);
   listQuery.set("page", String(page));
   listQuery.set("page_size", String(PAGE_SIZE));
   if (selectedAssignee) listQuery.set("assigned_user_id", selectedAssignee);
@@ -97,7 +98,7 @@ export default async function ListingsPage({
 
   function paramsWith(changes: Record<string, string>): string {
     const q = new URLSearchParams();
-    if (selectedStatus) q.set("status", selectedStatus);
+    if (selectedStatus && selectedStatus !== "all") q.set("status", selectedStatus);
     if (selectedAssignee) q.set("assigned_user_id", selectedAssignee);
     if (selectedSource) q.set("source", selectedSource);
     if (searchQuery) q.set("q", searchQuery);
@@ -121,36 +122,6 @@ export default async function ListingsPage({
         </div>
       </div>
 
-      {isManager ? (
-        <IngestionStatusPanel
-          locale={locale}
-          messages={l.ingestion}
-          data={ingestionData}
-          error={
-            ingestionResult && !ingestionResult.ok
-              ? l.ingestion.unavailable
-              : null
-          }
-        />
-      ) : null}
-
-      <nav className="listings-tabs" aria-label={l.tabListLabel}>
-        {SOURCE_TABS.map((source) => {
-          const isActive = selectedSource === source;
-          return (
-            <a
-              key={source}
-              href={paramsWith(isActive ? { source: "" } : { source })}
-              aria-current={isActive ? "page" : undefined}
-              className="listings-tab"
-            >
-              {c.sources[source]}
-            </a>
-          );
-        })}
-        {!selectedSource ? <span className="files-muted">{l.allSourcesTab}</span> : null}
-      </nav>
-
       <form method="get" className="files-grid listings-filters" aria-label={l.listingFilters}>
         <label className="files-field files-field--wide">
           <span>{l.searchLabel}</span>
@@ -168,6 +139,16 @@ export default async function ListingsPage({
             <option value="new">{l.statusLabel.new}</option>
             <option value="dismissed">{l.statusLabel.dismissed}</option>
             <option value="converted">{l.statusLabel.converted}</option>
+            <option value="all">{l.allStatuses}</option>
+          </select>
+        </label>
+        <label className="files-field">
+          <span>{l.sourceFilter}</span>
+          <select name="source" defaultValue={selectedSource}>
+            <option value="">{c.allSources}</option>
+            {SOURCE_TABS.map((source) => (
+              <option key={source} value={source}>{c.sources[source]}</option>
+            ))}
           </select>
         </label>
         {isManager ? (
@@ -179,12 +160,24 @@ export default async function ListingsPage({
             </select>
           </label>
         ) : null}
-        {selectedSource ? <input type="hidden" name="source" value={selectedSource} /> : null}
         <div className="files-actions">
           <button type="submit" className="files-btn files-btn--primary">{l.applyListingFilters}</button>
           <a className="files-btn" href={`/${locale}/listings`}>{c.clearFilters}</a>
         </div>
       </form>
+
+      {isManager ? (
+        <IngestionStatusPanel
+          locale={locale}
+          messages={l.ingestion}
+          data={ingestionData}
+          error={
+            ingestionResult && !ingestionResult.ok
+              ? l.ingestion.unavailable
+              : null
+          }
+        />
+      ) : null}
 
       {list.ok ? (
         list.data.items.length > 0 ? (

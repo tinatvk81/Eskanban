@@ -17,6 +17,8 @@ type Messages = {
   listingsCreated: string;
   listingsUpdated: string;
   listingsMarkedGone: string;
+  viewSource: string;
+  showDetails: string;
   unavailable: string;
 };
 
@@ -62,67 +64,76 @@ export function IngestionStatusPanel({
         <p className="files-muted">{messages.unavailable}</p>
       ) : (
         <div className="ingestion-grid">
-          {data.sources.map((source) => (
-            <article className="card ingestion-source" key={source.key}>
-              <div className="ingestion-source-heading">
-                <h3>
-                  <Link href={`/${locale}/listings/${source.key}`} className="ingestion-source-link">
-                    {locale === "fa" ? source.label_fa : source.label_en}
-                  </Link>
-                </h3>
-                <span className="ingestion-source-status">
-                  {messages.sourceStatus[source.source_status]}
-                </span>
-              </div>
-
-              {source.last_run ? (
-                <>
-                  <div className="ingestion-run-heading">
-                    <span>{messages.lastRun}</span>
+          {data.sources.map((source) => {
+            const label = locale === "fa" ? source.label_fa : source.label_en;
+            return (
+              <article className="card ingestion-source" key={source.key}>
+                <div className="ingestion-source-heading">
+                  <h3>{label}</h3>
+                  <span className="ingestion-compact-status">
                     <span
-                      className={`ingestion-run-status ingestion-run-status--${source.last_run.status}`}
+                      className={`ingestion-source-status ingestion-source-status--${source.source_status}`}
                     >
-                      {messages.runStatus[source.last_run.status]}
+                      {messages.sourceStatus[source.source_status]}
                     </span>
-                  </div>
+                    {source.last_run ? (
+                      <span
+                        className={`ingestion-run-status ingestion-run-status--${source.last_run.status}`}
+                      >
+                        {messages.lastRun}: {messages.runStatus[source.last_run.status]}
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
 
-                  <dl className="ingestion-details">
-                    <div>
-                      <dt>{messages.startedAt}</dt>
-                      <dd>{formatDate(source.last_run.started_at)}</dd>
-                    </div>
-                    <div>
-                      <dt>{messages.finishedAt}</dt>
-                      <dd>{formatDate(source.last_run.finished_at)}</dd>
-                    </div>
-                  </dl>
+                {source.last_run ? (
+                  <details className="ingestion-extra">
+                    <summary>{messages.showDetails}</summary>
+                    <dl className="ingestion-details">
+                      <div>
+                        <dt>{messages.startedAt}</dt>
+                        <dd>{formatDate(source.last_run.started_at)}</dd>
+                      </div>
+                      <div>
+                        <dt>{messages.finishedAt}</dt>
+                        <dd>{formatDate(source.last_run.finished_at)}</dd>
+                      </div>
+                    </dl>
 
-                  <dl className="ingestion-counters">
-                    <div>
-                      <dt>{messages.recordsSeen}</dt>
-                      <dd>{numberFormat.format(source.last_run.records_seen)}</dd>
-                    </div>
-                    <div>
-                      <dt>{messages.listingsCreated}</dt>
-                      <dd>{numberFormat.format(source.last_run.listings_created)}</dd>
-                    </div>
-                    <div>
-                      <dt>{messages.listingsUpdated}</dt>
-                      <dd>{numberFormat.format(source.last_run.listings_updated)}</dd>
-                    </div>
-                    <div>
-                      <dt>{messages.listingsMarkedGone}</dt>
-                      <dd>{numberFormat.format(source.last_run.listings_marked_gone)}</dd>
-                    </div>
-                  </dl>
-                </>
-              ) : (
-                <p className="files-muted ingestion-no-runs">
-                  {messages.noRuns}
-                </p>
-              )}
-            </article>
-          ))}
+                    <dl className="ingestion-counters">
+                      <div>
+                        <dt>{messages.recordsSeen}</dt>
+                        <dd>{numberFormat.format(source.last_run.records_seen)}</dd>
+                      </div>
+                      <div>
+                        <dt>{messages.listingsCreated}</dt>
+                        <dd>{numberFormat.format(source.last_run.listings_created)}</dd>
+                      </div>
+                      <div>
+                        <dt>{messages.listingsUpdated}</dt>
+                        <dd>{numberFormat.format(source.last_run.listings_updated)}</dd>
+                      </div>
+                      <div>
+                        <dt>{messages.listingsMarkedGone}</dt>
+                        <dd>{numberFormat.format(source.last_run.listings_marked_gone)}</dd>
+                      </div>
+                    </dl>
+                  </details>
+                ) : (
+                  <p className="files-muted ingestion-no-runs">
+                    {messages.noRuns}
+                  </p>
+                )}
+
+                <Link
+                  href={`/${locale}/listings?source=${source.key}`}
+                  className={`ingestion-source-open ingestion-source-open--${source.key}`}
+                >
+                  {messages.viewSource.replace("{source}", label)}
+                </Link>
+              </article>
+            );
+          })}
         </div>
       )}
     </section>

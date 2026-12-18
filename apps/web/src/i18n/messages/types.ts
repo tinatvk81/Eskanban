@@ -304,7 +304,8 @@ export type Messages = {
     searchPlaceholder: string;
     refresh: string;
     refreshing: string;
-    allSourcesTab: string;
+    allStatuses: string;
+    sourceFilter: string;
     showDetails: string;
     hideDetails: string;
     yes: string;
@@ -317,7 +318,6 @@ export type Messages = {
     bulkAssignBusy: string;
     bulkChooseAssignee: string;
     hideAddForm: string;
-    tabListLabel: string;
     fields: {
       general: string;
       specs: string;
@@ -486,6 +486,8 @@ export type Messages = {
       listingsCreated: string;
       listingsUpdated: string;
       listingsMarkedGone: string;
+      viewSource: string;
+      showDetails: string;
       unavailable: string;
     };
   };

@@ -143,7 +143,7 @@ function signedIn(
 
 function renderPage(
   locale = "fa",
-  query: { status?: string; assigned_user_id?: string } = {},
+  query: { status?: string; assigned_user_id?: string; source?: string; q?: string } = {},
 ) {
   return ListingsPage({
     params: Promise.resolve({ locale }),
@@ -221,6 +221,30 @@ describe("ListingsPage", () => {
       { token: "test-token" },
     );
     expect(mocks.apiFetch).toHaveBeenCalledWith("/api/v1/users", { token: "test-token" });
+  });
+
+  it("passes source and search filters to the API request", async () => {
+    await renderPage("fa", { source: "divar", q: "ویلا" });
+    expect(mocks.apiFetch).toHaveBeenCalledWith(
+      `/api/v1/listings?status=new&page=1&page_size=20&source=divar&q=${encodeURIComponent("ویلا")}`,
+      { token: "test-token" },
+    );
+  });
+
+  it("omits the status filter when the UI-only all-statuses option is chosen", async () => {
+    await renderPage("fa", { status: "all", source: "sheypoor" });
+    expect(mocks.apiFetch).toHaveBeenCalledWith(
+      "/api/v1/listings?page=1&page_size=20&source=sheypoor",
+      { token: "test-token" },
+    );
+  });
+
+  it("ignores unknown source values", async () => {
+    await renderPage("fa", { source: "not-a-source" });
+    expect(mocks.apiFetch).toHaveBeenCalledWith(
+      "/api/v1/listings?status=new&page=1&page_size=20",
+      { token: "test-token" },
+    );
   });
 
   it("does not request the agency user list for an Advisor", async () => {

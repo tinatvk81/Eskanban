@@ -38,11 +38,29 @@ describe("IngestionStatusPanel", () => {
     expect(screen.getAllByText(messages.sourceStatus.planned)).toHaveLength(4);
   });
 
-  it("renders latest run status, timestamps and counters", () => {
+  it("links each compact card to that source's listings", () => {
+    render(
+      <IngestionStatusPanel
+        locale="fa"
+        messages={messages}
+        data={emptyData}
+      />,
+    );
+
+    const link = screen.getByText(
+      messages.viewSource.replace("{source}", "شیپور"),
+    );
+    expect(link.getAttribute("href")).toBe("/fa/listings?source=sheypoor");
+    expect(screen.getByText(messages.viewSource.replace("{source}", "دیوار")).getAttribute("href"))
+      .toBe("/fa/listings?source=divar");
+  });
+
+  it("keeps run timestamps and counters hidden behind the details toggle", () => {
     const data: IngestionStatusResponse = {
       sources: [
         {
           ...emptyData.sources[0],
+          source_status: "enabled",
           last_run: {
             status: "succeeded",
             started_at: "2026-11-25T15:00:00Z",
@@ -64,13 +82,22 @@ describe("IngestionStatusPanel", () => {
       />,
     );
 
+    // Compact status row: source status + last-run pill, always visible.
     expect(screen.getByText("Sheypoor")).toBeTruthy();
-    expect(screen.getByText("Succeeded")).toBeTruthy();
-    expect(screen.getByText("Records seen")).toBeTruthy();
-    expect(screen.getByText("12")).toBeTruthy();
-    expect(screen.getByText("3")).toBeTruthy();
-    expect(screen.getByText("4")).toBeTruthy();
-    expect(screen.getByText("1")).toBeTruthy();
+    expect(screen.getByText("Enabled")).toBeTruthy();
+    expect(screen.getByText(/Succeeded/)).toBeTruthy();
+
+    // Counters and timestamps only inside the collapsed <details> block.
+    expect(screen.getByText("More details")).toBeTruthy();
+    const details = document.querySelector("details.ingestion-extra");
+    expect(details).toBeTruthy();
+    expect(details?.textContent).toContain("Records seen");
+    expect(details?.textContent).toContain("12");
+    expect(details?.textContent).toContain("3");
+    expect(details?.textContent).toContain("4");
+    expect(details?.textContent).toContain("1");
+    expect(screen.getByText("View Sheypoor listings").getAttribute("href"))
+      .toBe("/en/listings?source=sheypoor");
   });
 
   it("shows a translated error without exposing backend details", () => {
