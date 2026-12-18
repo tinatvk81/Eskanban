@@ -85,7 +85,6 @@ export function Topbar({
               </section>
 
               <section className="app-sidebar__section">
-                <h2>{t.navigation.listingsSection}</h2>
                 <Link href={listingsHref} className="app-sidebar__link" aria-current={isListingsActive ? "page" : undefined} onClick={closeSidebar}>
                   {t.navigation.listings}
                 </Link>

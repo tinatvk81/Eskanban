@@ -75,7 +75,6 @@ describe("Topbar navigation", () => {
   it("keeps one Listings destination for the unified workspace", () => {
     render(<Topbar locale="en" t={messages} path="/listings" />);
 
-    expect(screen.getByRole("heading", { name: "Listing management" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Collected listings" })).toBeNull();
 
     const listings = screen.getByRole("link", { name: "Listings" });
