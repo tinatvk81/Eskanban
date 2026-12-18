@@ -659,21 +659,6 @@ a {
   font-weight: 800;
 }
 
-.app-sidebar__subnav {
-  display: flex;
-  flex-direction: column;
-  margin-inline-start: 0.75rem;
-  padding-inline-start: 0.5rem;
-  border-inline-start: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.app-sidebar__sublink {
-  min-height: 38px;
-  padding-block: 0.35rem;
-  color: #d7e1dc;
-  font-size: 0.86rem;
-}
-
 .app-sidebar .is-disabled {
   color: #a9bbb3;
   cursor: not-allowed;

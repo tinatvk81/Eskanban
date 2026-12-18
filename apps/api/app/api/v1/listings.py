@@ -308,6 +308,8 @@ def hide_collected(
 def list_listings(
     status: str | None = Query(default=None, pattern="^(new|dismissed|converted)$"),
     assigned_user_id: uuid.UUID | None = None,
+    source: str | None = Query(default=None, pattern=SOURCE_PATTERN),
+    q: str | None = Query(default=None, max_length=120),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_data_db),
@@ -319,7 +321,11 @@ def list_listings(
         assignee = db.get(User, assigned_user_id)
         if assignee is None or not assignee.is_active:
             raise UserNotFound("user not found")
-    rows, total = svc.list_listings(db, ctx, status, page, page_size, assigned_user_id)
+    search = q.strip() if q and q.strip() else None
+    rows, total = svc.list_listings(
+        db, ctx, status, page, page_size, assigned_user_id,
+        source=source, query=search,
+    )
     pinned_ids = svc.list_pinned_inbox_ids(db, ctx, [inbox.id for inbox, _ in rows])
     items = [
         _to_out(db, inbox, listing, is_pinned=inbox.id in pinned_ids)

@@ -30,3 +30,58 @@ def test_other_agency_does_not_see_listing(client, make_agency, city_ids):
 
     res = client.get(BASE, headers=auth(tok_b))
     assert res.json()["total"] == 0
+
+
+def test_list_filters_by_source(client, make_agency, city_ids):
+    agency = make_agency("listings-src")
+    token = login(client, agency["phone"])
+
+    client.post(BASE + "/from-link", headers=auth(token), json={"url": "https://divar.ir/v/a1"})
+    client.post(BASE + "/from-link", headers=auth(token), json={"url": "https://sheypoor.com/v/a2"})
+
+    res = client.get(BASE + "?source=divar", headers=auth(token))
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["total"] == 1
+    assert body["items"][0]["source"] == "divar"
+
+    res = client.get(BASE + "?source=sheypoor", headers=auth(token))
+    assert res.json()["total"] == 1
+    assert res.json()["items"][0]["source"] == "sheypoor"
+
+
+def test_list_rejects_unknown_source(client, make_agency, city_ids):
+    agency = make_agency("listings-src-bad")
+    token = login(client, agency["phone"])
+
+    res = client.get(BASE + "?source=bogus", headers=auth(token))
+    assert res.status_code == 422
+
+
+def test_list_search_matches_title_and_district(client, make_agency, city_ids):
+    agency = make_agency("listings-q")
+    token = login(client, agency["phone"])
+
+    client.post(
+        BASE + "/from-link",
+        headers=auth(token),
+        json={"url": "https://divar.ir/v/a1", "title": "آپارتمان ۸۰ متری سعادت‌آباد"},
+    )
+    client.post(
+        BASE + "/from-link",
+        headers=auth(token),
+        json={"url": "https://divar.ir/v/a2", "title": "ویلای شمال"},
+    )
+
+    res = client.get(BASE + "?q=سعادت‌آباد", headers=auth(token))
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["total"] == 1
+    assert body["items"][0]["title"] == "آپارتمان ۸۰ متری سعادت‌آباد"
+
+    res = client.get(BASE + "?q=ویلا", headers=auth(token))
+    assert res.json()["total"] == 1
+
+    # Whitespace-only searches are ignored.
+    res = client.get(BASE + "?q=%20%20", headers=auth(token))
+    assert res.json()["total"] == 2

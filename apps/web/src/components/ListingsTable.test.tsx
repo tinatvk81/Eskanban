@@ -52,6 +52,10 @@ function makeRow(over: Partial<ListingRow> = {}): ListingRow {
 
 const fetchMock = vi.fn();
 
+function historyResponse(events: unknown[] = []) {
+  return { ok: true, status: 200, json: async () => events };
+}
+
 function renderTable(
   rows: ListingRow[],
   options: { isManager?: boolean; users?: { id: string; full_name: string; role: "manager" | "advisor"; is_active: boolean }[] } = {},
@@ -64,6 +68,10 @@ beforeEach(() => {
   replace.mockReset();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockImplementation(async (url: string) => {
+    if (String(url).endsWith("/history")) return historyResponse();
+    return { ok: false, status: 404, json: async () => ({}) };
+  });
 });
 
 afterEach(() => {
@@ -72,23 +80,28 @@ afterEach(() => {
 });
 
 describe("ListingsTable rendering", () => {
-  it("shows the source badge and a safe link to the original ad", () => {
+  it("shows the localized source badge and a safe link to the original ad", async () => {
     renderTable([makeRow()]);
-    expect(screen.getByText("divar")).toBeTruthy();
-    const link = screen.getByRole("link", { name: l.viewOriginal });
+    expect(screen.getByText(t.listings.collected.sources.divar)).toBeTruthy();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: l.showDetails }));
+    const link = await screen.findByRole("link", { name: l.viewOriginal });
     expect(link.getAttribute("href")).toBe("https://divar.ir/v/abc");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toContain("noreferrer");
     expect(link.getAttribute("rel")).toContain("noopener");
   });
 
-  it("shows owner name and phone when present", () => {
+  it("shows owner name and phone inside the in-page detail panel", async () => {
     renderTable([makeRow({ owner_name: "آقای احمدی", owner_phone: "09121112233" })]);
-    expect(screen.getByText("آقای احمدی")).toBeTruthy();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: l.showDetails }));
+    expect(await screen.findByText("آقای احمدی")).toBeTruthy();
     expect(screen.getByText("09121112233")).toBeTruthy();
+    expect(screen.getByText(l.fields.builtArea)).toBeTruthy();
   });
 
-  it("formats the price", () => {
+  it("formats the price on the card", () => {
     renderTable([makeRow({ price_total: 5_000_000_000 })]);
     expect(screen.getByText(formatToman(5_000_000_000, "fa", t.files.units))).toBeTruthy();
   });
@@ -116,7 +129,10 @@ describe("ListingsTable rendering", () => {
 
 describe("ListingsTable personal pin", () => {
   it("pins and unpins only from the advisor inbox", async () => {
-    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).endsWith("/history")) return historyResponse();
+      return { ok: true, status: 200 };
+    });
     const row = makeRow();
     renderTable([row]);
     const user = userEvent.setup();
@@ -142,7 +158,10 @@ describe("ListingsTable personal pin", () => {
 
 describe("ListingsTable dismiss", () => {
   it("POSTs to the dismiss route and refreshes", async () => {
-    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).endsWith("/history")) return historyResponse();
+      return { ok: true, status: 200 };
+    });
     const row = makeRow();
     renderTable([row]);
     const user = userEvent.setup();
@@ -156,7 +175,10 @@ describe("ListingsTable dismiss", () => {
   });
 
   it("redirects to login on 401", async () => {
-    fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).endsWith("/history")) return historyResponse();
+      return { ok: false, status: 401, json: async () => ({}) };
+    });
     renderTable([makeRow()]);
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: l.dismiss }));
@@ -164,6 +186,25 @@ describe("ListingsTable dismiss", () => {
     await user.click(screen.getByRole("button", { name: l.confirmDismiss }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/fa/login"));
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("bulk-dismisses every selected row with one shared reason", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).endsWith("/history")) return historyResponse();
+      return { ok: true, status: 200 };
+    });
+    const rows = [makeRow(), makeRow({ id: "22222222-2222-4222-8222-222222222222", title: "آگهی دوم" })];
+    renderTable(rows);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("checkbox", { name: l.selectAll }));
+    await user.click(screen.getByRole("button", { name: l.bulkDismiss }));
+    await user.type(screen.getByLabelText(l.dismissReasonLabel), "Bulk reason");
+    await user.click(screen.getByRole("button", { name: l.confirmDismiss }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    const dismissCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/dismiss"));
+    expect(dismissCalls.length).toBe(2);
+    expect(JSON.parse(dismissCalls[0][1].body)).toEqual({ reason: "Bulk reason" });
+    expect(JSON.parse(dismissCalls[1][1].body)).toEqual({ reason: "Bulk reason" });
   });
 });
 
@@ -244,7 +285,10 @@ describe("ListingsTable convert", () => {
 
 describe("ListingsTable assignment and history", () => {
   it("shows a Manager assignment control and posts the selected responsible user", async () => {
-    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).endsWith("/history")) return historyResponse();
+      return { ok: true, status: 200 };
+    });
     const row = makeRow();
     const nextUser = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     const user = userEvent.setup();
@@ -255,14 +299,16 @@ describe("ListingsTable assignment and history", () => {
         { id: nextUser, full_name: "Advisor B", role: "advisor", is_active: true },
       ],
     });
-    await user.selectOptions(screen.getByLabelText(`${l.assignmentLabel}: ${row.title}`), nextUser);
+    await user.click(screen.getByRole("button", { name: l.showDetails }));
+    await user.selectOptions(screen.getByLabelText(l.assignmentLabel), nextUser);
     await user.click(screen.getByRole("button", { name: l.assignButton }));
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    expect(fetchMock.mock.calls[0][0]).toBe(`/api/listings/${row.id}/assign`);
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ assigned_user_id: nextUser });
+    const assignCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/assign"));
+    expect(assignCall).toBeTruthy();
+    expect(JSON.parse(assignCall![1].body)).toEqual({ assigned_user_id: nextUser });
   });
 
-  it("loads and displays rejection and reassignment history", async () => {
+  it("loads and displays rejection history when the detail panel opens", async () => {
     fetchMock.mockResolvedValue({
       ok: true,
       json: async () => [{
@@ -277,8 +323,8 @@ describe("ListingsTable assignment and history", () => {
     });
     const user = userEvent.setup();
     renderTable([makeRow()]);
-    await user.click(screen.getByRole("button", { name: l.showHistory }));
+    await user.click(screen.getByRole("button", { name: l.showDetails }));
     expect(await screen.findByText(/Price is too high/)).toBeTruthy();
-    expect((await screen.findAllByText("Advisor A")).length).toBeGreaterThanOrEqual(1);
+    expect((await screen.findAllByText(/Advisor A/)).length).toBeGreaterThanOrEqual(1);
   });
 });

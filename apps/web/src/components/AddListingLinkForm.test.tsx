@@ -18,6 +18,11 @@ const l = t.listings;
 const URL_OK = "https://divar.ir/v/abc";
 const fetchMock = vi.fn();
 
+// The form starts collapsed behind an "add listing" toggle button.
+async function openForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: l.addButton, expanded: false }));
+}
+
 beforeEach(() => {
   refresh.mockReset();
   replace.mockReset();
@@ -31,8 +36,11 @@ afterEach(() => {
 });
 
 describe("AddListingLinkForm", () => {
-  it("disables the button until a link is typed", async () => {
+  it("starts collapsed and disables the button until a link is typed", async () => {
+    const user = userEvent.setup();
     render(<AddListingLinkForm locale="fa" t={t} />);
+    expect(screen.queryByLabelText(l.linkLabel)).toBeNull();
+    await openForm(user);
     const button = screen.getByRole("button", { name: l.addButton }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     await userEvent.setup().type(screen.getByLabelText(l.linkLabel), URL_OK);
@@ -43,6 +51,7 @@ describe("AddListingLinkForm", () => {
     fetchMock.mockResolvedValue({ ok: true, status: 201 });
     const user = userEvent.setup();
     render(<AddListingLinkForm locale="fa" t={t} />);
+    await openForm(user);
     const input = screen.getByLabelText(l.linkLabel) as HTMLInputElement;
     await user.type(input, URL_OK);
     await user.click(screen.getByRole("button", { name: l.addButton }));
@@ -63,6 +72,7 @@ describe("AddListingLinkForm", () => {
     });
     const user = userEvent.setup();
     render(<AddListingLinkForm locale="fa" t={t} />);
+    await openForm(user);
     await user.type(screen.getByLabelText(l.linkLabel), URL_OK);
     await user.click(screen.getByRole("button", { name: l.addButton }));
     expect((await screen.findByRole("alert")).textContent).toBe(errorText(t, "some_server_code"));
@@ -73,6 +83,7 @@ describe("AddListingLinkForm", () => {
     fetchMock.mockRejectedValue(new Error("network down"));
     const user = userEvent.setup();
     render(<AddListingLinkForm locale="fa" t={t} />);
+    await openForm(user);
     await user.type(screen.getByLabelText(l.linkLabel), URL_OK);
     await user.click(screen.getByRole("button", { name: l.addButton }));
     expect((await screen.findByRole("alert")).textContent).toBe(errorText(t, "unavailable"));
@@ -82,6 +93,7 @@ describe("AddListingLinkForm", () => {
     fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
     const user = userEvent.setup();
     render(<AddListingLinkForm locale="fa" t={t} />);
+    await openForm(user);
     await user.type(screen.getByLabelText(l.linkLabel), URL_OK);
     await user.click(screen.getByRole("button", { name: l.addButton }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/fa/login"));

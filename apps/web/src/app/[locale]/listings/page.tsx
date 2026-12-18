@@ -1,20 +1,25 @@
 import { notFound, redirect } from "next/navigation";
 import { AddListingLinkForm } from "@/components/AddListingLinkForm";
 import { ListingsTable } from "@/components/ListingsTable";
+import { RefreshButton } from "@/components/RefreshButton";
 import { IngestionStatusPanel } from "@/components/IngestionStatusPanel";
 import { Topbar } from "@/components/Topbar";
 import "@/styles/ingestion.css";
 import "@/styles/files.css";
-import { isLocale } from "@/i18n/config";
+import { isLocale, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/getMessages";
 import { apiFetch } from "@/lib/api";
 import type { ListingPage, ListingUserOption } from "@/lib/listingTypes";
 import type { IngestionStatusResponse } from "@/lib/ingestionTypes";
 import type { VocabMap } from "@/lib/propertyTypes";
 import { getCurrentUser, getSessionToken } from "@/lib/session";
-import type { Locale } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
+
+// Tab order requested by the owner: Divar, Sheypoor, iHome, Kilid.
+const SOURCE_TABS = ["divar", "sheypoor", "ihome", "kilid"] as const;
+type SourceTab = (typeof SOURCE_TABS)[number];
+const PAGE_SIZE = 20;
 
 export default async function ListingsPage({
   params,
@@ -24,6 +29,9 @@ export default async function ListingsPage({
   searchParams?: Promise<{
     status?: string;
     assigned_user_id?: string;
+    source?: string;
+    q?: string;
+    page?: string;
   }>;
 }) {
   const { locale: rawLocale } = await params;
@@ -61,6 +69,7 @@ export default async function ListingsPage({
   }
   const vocab: VocabMap = vocabResult.ok ? vocabResult.data : {};
   const l = t.listings;
+  const c = l.collected;
   const ingestionData = ingestionResult?.ok === true ? ingestionResult.data : null;
 
   const statuses = ["new", "dismissed", "converted"] as const;
@@ -70,18 +79,47 @@ export default async function ListingsPage({
   const selectedAssignee = isManager && users.some((user) => user.id === query.assigned_user_id)
     ? query.assigned_user_id!
     : "";
+  const selectedSource = query.source && (SOURCE_TABS as readonly string[]).includes(query.source)
+    ? (query.source as SourceTab)
+    : "";
+  const searchQuery = query.q ? query.q.trim().slice(0, 120) : "";
+  const page = query.page && /^[1-9]\d*$/.test(query.page) ? Number(query.page) : 1;
+
   const listQuery = new URLSearchParams();
   if (selectedStatus) listQuery.set("status", selectedStatus);
-  listQuery.set("page", "1");
-  listQuery.set("page_size", "20");
+  listQuery.set("page", String(page));
+  listQuery.set("page_size", String(PAGE_SIZE));
   if (selectedAssignee) listQuery.set("assigned_user_id", selectedAssignee);
+  if (selectedSource) listQuery.set("source", selectedSource);
+  if (searchQuery) listQuery.set("q", searchQuery);
   const list = await apiFetch<ListingPage>(`/api/v1/listings?${listQuery.toString()}`, { token });
   if (!list.ok && list.status === 401) redirect(`/${locale}/login`);
+
+  function paramsWith(changes: Record<string, string>): string {
+    const q = new URLSearchParams();
+    if (selectedStatus) q.set("status", selectedStatus);
+    if (selectedAssignee) q.set("assigned_user_id", selectedAssignee);
+    if (selectedSource) q.set("source", selectedSource);
+    if (searchQuery) q.set("q", searchQuery);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) q.set(key, value);
+      else q.delete(key);
+    }
+    return `/${locale}/listings?${q.toString()}`;
+  }
+
+  const data = list.ok ? list.data : null;
 
   return (
     <main className="container files-page">
       <Topbar locale={locale} t={t} path="/listings" />
-      <h1>{l.title}</h1>
+      <div className="files-head">
+        <h1>{l.title}</h1>
+        <div className="files-actions">
+          <RefreshButton t={t} />
+          <AddListingLinkForm locale={locale} t={t} />
+        </div>
+      </div>
 
       {isManager ? (
         <IngestionStatusPanel
@@ -96,9 +134,34 @@ export default async function ListingsPage({
         />
       ) : null}
 
-      <AddListingLinkForm locale={locale} t={t} />
+      <nav className="listings-tabs" aria-label={l.tabListLabel}>
+        {SOURCE_TABS.map((source) => {
+          const isActive = selectedSource === source;
+          return (
+            <a
+              key={source}
+              href={paramsWith(isActive ? { source: "" } : { source })}
+              aria-current={isActive ? "page" : undefined}
+              className="listings-tab"
+            >
+              {c.sources[source]}
+            </a>
+          );
+        })}
+        {!selectedSource ? <span className="files-muted">{l.allSourcesTab}</span> : null}
+      </nav>
 
-      <form method="get" className="files-grid" aria-label={l.listingFilters}>
+      <form method="get" className="files-grid listings-filters" aria-label={l.listingFilters}>
+        <label className="files-field files-field--wide">
+          <span>{l.searchLabel}</span>
+          <input
+            type="search"
+            name="q"
+            maxLength={120}
+            defaultValue={searchQuery}
+            placeholder={l.searchPlaceholder}
+          />
+        </label>
         <label className="files-field">
           <span>{l.statusFilter}</span>
           <select name="status" defaultValue={selectedStatus}>
@@ -116,7 +179,11 @@ export default async function ListingsPage({
             </select>
           </label>
         ) : null}
-        <div className="files-actions"><button type="submit" className="files-btn">{l.applyListingFilters}</button></div>
+        {selectedSource ? <input type="hidden" name="source" value={selectedSource} /> : null}
+        <div className="files-actions">
+          <button type="submit" className="files-btn files-btn--primary">{l.applyListingFilters}</button>
+          <a className="files-btn" href={`/${locale}/listings`}>{c.clearFilters}</a>
+        </div>
       </form>
 
       {list.ok ? (
@@ -124,6 +191,19 @@ export default async function ListingsPage({
           <>
             <p className="files-count">{l.count.replace("{n}", String(list.data.total))}</p>
             <ListingsTable rows={list.data.items} vocab={vocab} locale={locale} t={t} users={users} isManager={isManager} />
+            {data && data.total_pages > 1 ? (
+              <nav className="files-pager" aria-label={c.pagination}>
+                {data.page > 1 ? (
+                  <a className="files-btn" href={paramsWith({ page: String(data.page - 1) })}>{c.previous}</a>
+                ) : null}
+                <span className="files-muted">
+                  {c.pageOf.replace("{page}", String(data.page)).replace("{total}", String(data.total_pages))}
+                </span>
+                {data.page < data.total_pages ? (
+                  <a className="files-btn" href={paramsWith({ page: String(data.page + 1) })}>{c.next}</a>
+                ) : null}
+              </nav>
+            ) : null}
           </>
         ) : (
           <p className="files-muted">{l.empty}</p>

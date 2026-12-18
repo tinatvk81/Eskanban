@@ -12,6 +12,7 @@ type Message = { kind: "ok" | "error"; text: string };
 export function AddListingLinkForm({ locale, t }: Props) {
   const l = t.listings;
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
@@ -50,6 +51,24 @@ export function AddListingLinkForm({ locale, t }: Props) {
     }
   }
 
+  if (!open) {
+    return (
+      <div className="files-actions">
+        <button
+          type="button"
+          className="files-btn files-btn--primary"
+          aria-expanded={false}
+          onClick={() => setOpen(true)}
+        >
+          {l.addButton}
+        </button>
+        {message ? (
+          <span role={message.kind === "error" ? "alert" : "status"}>{message.text}</span>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <form className="files-filter" onSubmit={submit}>
       <div className="files-grid">
@@ -69,6 +88,9 @@ export function AddListingLinkForm({ locale, t }: Props) {
       <div className="files-actions">
         <button type="submit" className="files-btn files-btn--primary" disabled={busy || !url}>
           {busy ? l.adding : l.addButton}
+        </button>
+        <button type="button" className="files-btn" onClick={() => setOpen(false)}>
+          {l.hideAddForm}
         </button>
         {message ? (
           <span role={message.kind === "error" ? "alert" : "status"}>{message.text}</span>

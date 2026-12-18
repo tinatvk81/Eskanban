@@ -89,20 +89,6 @@ export function Topbar({
                 <Link href={listingsHref} className="app-sidebar__link" aria-current={isListingsActive ? "page" : undefined} onClick={closeSidebar}>
                   {t.navigation.listings}
                 </Link>
-                <div className="app-sidebar__subnav">
-                  <Link href={`/${locale}/listings/divar`} className="app-sidebar__sublink" onClick={closeSidebar}>
-                    {t.listings.collected.sources.divar}
-                  </Link>
-                  <Link href={`/${locale}/listings/sheypoor`} className="app-sidebar__sublink" onClick={closeSidebar}>
-                    {t.listings.collected.sources.sheypoor}
-                  </Link>
-                  <Link href={`/${locale}/listings/ihome`} className="app-sidebar__sublink" onClick={closeSidebar}>
-                    {t.listings.collected.sources.ihome}
-                  </Link>
-                  <Link href={`/${locale}/listings/kilid`} className="app-sidebar__sublink" onClick={closeSidebar}>
-                    {t.listings.collected.sources.kilid}
-                  </Link>
-                </div>
               </section>
 
               <section className="app-sidebar__section">

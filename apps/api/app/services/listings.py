@@ -163,6 +163,8 @@ def list_listings(
     page: int,
     page_size: int,
     assigned_user_id: uuid.UUID | None = None,
+    source: str | None = None,
+    query: str | None = None,
 ):
     stmt = select(ListingInbox, SourceListing).join(
         SourceListing, SourceListing.id == ListingInbox.source_listing_id
@@ -186,6 +188,21 @@ def list_listings(
     if status:
         stmt = stmt.where(ListingInbox.status == status)
         count_stmt = count_stmt.where(ListingInbox.status == status)
+    if source:
+        stmt = stmt.where(SourceListing.source == source)
+        count_stmt = count_stmt.where(SourceListing.source == source)
+    if query:
+        needle = f"%{query}%"
+        matches = (
+            SourceListing.title.ilike(needle)
+            | SourceListing.owner_name.ilike(needle)
+            | SourceListing.owner_phone.ilike(needle)
+            | SourceListing.district.ilike(needle)
+            | SourceListing.city_name.ilike(needle)
+            | SourceListing.location_raw.ilike(needle)
+        )
+        stmt = stmt.where(matches)
+        count_stmt = count_stmt.where(matches)
     pinned = (
         exists(
             select(1).where(
