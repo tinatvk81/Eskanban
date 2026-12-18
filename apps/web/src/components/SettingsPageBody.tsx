@@ -19,6 +19,7 @@ type Props = {
 type Tab = "workspace" | "personal";
 
 export function SettingsPageBody({ locale, t, path, user }: Props) {
+  const isManager = user.role === "manager";
   const [tab, setTab] = useState<Tab>("personal");
   const [displayRole, setDisplayRole] = useState<"manager" | "advisor">(user.role);
   const s = t.settings;
@@ -27,15 +28,17 @@ export function SettingsPageBody({ locale, t, path, user }: Props) {
   return (
     <>
       <div className="modal__tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "workspace"}
-          className={`modal__tab${tab === "workspace" ? " is-active" : ""}`}
-          onClick={() => setTab("workspace")}
-        >
-          {s.tabs.workspace}
-        </button>
+        {isManager ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "workspace"}
+            className={`modal__tab${tab === "workspace" ? " is-active" : ""}`}
+            onClick={() => setTab("workspace")}
+          >
+            {s.tabs.workspace}
+          </button>
+        ) : null}
         <button
           type="button"
           role="tab"
