@@ -504,8 +504,13 @@ def test_similar_and_stats_over_http(client, team, city_ids):
 
     stats = client.get("/api/v1/properties/stats", headers=auth(team["manager"])).json()
     assert stats["total_active"] == 2 and stats["by_deal_type"]["sale"] == 2
+    assert stats["total_files"] == 2 and stats["total_inactive"] == 0
     assert (
         client.get("/api/v1/properties/stats", headers=auth(team["other"])).json()["total_active"]
+        == 0
+    )
+    assert (
+        client.get("/api/v1/properties/stats", headers=auth(team["other"])).json()["total_files"]
         == 0
     )
 

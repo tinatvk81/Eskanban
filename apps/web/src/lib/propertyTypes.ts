@@ -21,6 +21,7 @@ export type PropertyRow = {
   monthly_rent: number | null;
   contract_end_date: string | null;
   is_urgent_now: boolean;
+  created_at: string;
 };
 
 export type PropertyList = {
@@ -82,6 +83,8 @@ export type PropertyStats = {
   contracts_overdue: number;
   contracts_ending_7_days: number;
   contracts_ending_30_days: number;
+  total_files: number;
+  total_inactive: number;
 };
 
 export type HistoryEntry = {

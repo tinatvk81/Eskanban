@@ -824,8 +824,21 @@ def test_stats(db, world, catalog):
         assert st["by_deal_type"] == {"sale": 4, "presale": 1, "rent": 2, "mortgage": 1}
         assert st["urgent"] == 2 and st["contracts_overdue"] == 1
         assert st["contracts_ending_7_days"] == 1 and st["contracts_ending_30_days"] == 2
+        assert st["total_files"] == 8 and st["total_inactive"] == 0
         assert svc.stats(s, world["adv2"])["total_active"] == 0
         assert svc.stats(s, world["manager"])["total_active"] == 8
+
+        # The dashboard totals span every status: deactivating a file keeps it in
+        # total_files and moves it to total_inactive without touching the active counts.
+        pid = svc.create_property(s, world["adv1"], prop_values(world["city"]["mashhad"]))
+        s.commit()
+        svc.set_status(s, world["adv1"], pid.id, "inactive")
+        s.commit()
+        st = svc.stats(s, world["adv1"])
+        assert st["total_active"] == 8 and st["new_this_week"] == 8
+        assert st["total_files"] == 9 and st["total_inactive"] == 1
+        assert svc.stats(s, world["manager"])["total_files"] == 9
+        assert svc.stats(s, world["adv2"])["total_files"] == 0
 
 
 # ---------------------------------------------------------------- geography

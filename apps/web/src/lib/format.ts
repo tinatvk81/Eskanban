@@ -51,3 +51,30 @@ export function labelOf(items: VocabItem[] | undefined, key: string, locale: Loc
   const item = items?.find((i) => i.key === key);
   return item?.[locale] || key;
 }
+
+/**
+ * Long date for the dashboard banner: Jalali («جمعه ۲۷ آذر ۱۴۰۵») in fa,
+ * a long gregorian date in en. Assembled from parts so the word order follows
+ * Persian instead of the raw fa-IR pattern.
+ */
+export function formatBannerDate(value: Date, locale: Locale): string {
+  if (locale !== "fa") {
+    return new Intl.DateTimeFormat("en-GB", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(value);
+  }
+  const parts = new Intl.DateTimeFormat("fa-IR", {
+    calendar: "persian",
+    timeZone: "Asia/Tehran",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).formatToParts(value);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("weekday")} ${get("day")} ${get("month")} ${get("year")}`;
+}

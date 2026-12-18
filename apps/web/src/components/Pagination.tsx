@@ -4,11 +4,21 @@ import type { Messages } from "@/i18n/messages/types";
 import { formatNumber } from "@/lib/format";
 import { filesHref, type FileFilters } from "@/lib/propertyQuery";
 
-type Props = { locale: Locale; t: Messages; filters: FileFilters; page: number; totalPages: number };
+type Props = {
+  locale: Locale;
+  t: Messages;
+  page: number;
+  totalPages: number;
+  /** File-list filters; only needed when makeHref is not given (the /files pager). */
+  filters?: FileFilters;
+  /** Overrides the default /files hrefs; used by the dashboard's own table pager. */
+  makeHref?: (page: number) => string;
+};
 
-export function Pagination({ locale, t, filters, page, totalPages }: Props) {
+export function Pagination({ locale, t, filters, page, totalPages, makeHref }: Props) {
   if (totalPages <= 1) return null;
-  const href = (p: number) => filesHref(locale, filters, p);
+  // Callers without makeHref always pass filters (the files list), so the cast never lies.
+  const href = makeHref ?? ((p: number) => filesHref(locale, filters as FileFilters, p));
   const info = t.files.pageOf
     .replace("{page}", formatNumber(page, locale, 0))
     .replace("{pages}", formatNumber(totalPages, locale, 0));

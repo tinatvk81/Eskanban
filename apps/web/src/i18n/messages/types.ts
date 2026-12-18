@@ -50,23 +50,47 @@ export type Messages = {
   };
   dashboard: {
     welcome: string;
-    agency: string;
     role: string;
-    plan: string;
-    seats: string;
     roles: { manager: string; advisor: string };
-    plans: { solo: string; small: string; large: string };
-    comingSoon: string;
-    statsTitle: string;
-    totalActive: string;
-    newThisWeek: string;
-    urgent: string;
-    contractsOverdue: string;
-    contractsEnding7Days: string;
-    contractsEnding30Days: string;
-    dealBreakdown: string;
-    deals: { sale: string; presale: string; rent: string; mortgage: string };
-    noActiveProperties: string;
+    pageTitle: string;
+    pageSubtitle: string;
+    bannerDateLabel: string;
+    bannerMessage: string;
+    cards: {
+      totalFiles: string;
+      totalFilesHint: string;
+      active: string;
+      activeHint: string;
+      inactive: string;
+      inactiveHint: string;
+      newThisWeek: string;
+      newThisWeekHint: string;
+    };
+    recentTitle: string;
+    recentSubtitle: string;
+    recentEmpty: string;
+    viewFiles: string;
+    listTitle: string;
+    listSubtitle: string;
+    allAdvisors: string;
+    advisorFilterLabel: string;
+    columns: {
+      title: string;
+      neighborhood: string;
+      area: string;
+      status: string;
+      advisor: string;
+    };
+    dealSeparator: string;
+    areaUnit: string;
+    showing: string;
+    tableEmpty: string;
+    relative: {
+      today: string;
+      yesterday: string;
+      daysAgo: string;
+      weeksAgo: string;
+    };
   };
   errors: {
     invalidCredentials: string;

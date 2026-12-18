@@ -287,3 +287,5 @@ class StatsOut(BaseModel):
     contracts_overdue: int
     contracts_ending_7_days: int
     contracts_ending_30_days: int
+    total_files: int
+    total_inactive: int

@@ -732,6 +732,9 @@ def stats(session: Session, actor: AuthContext) -> dict[str, Any]:
     base = and_(
         Property.agency_id == actor.agency_id, *_visible_filter(actor), Property.status == "active"
     )
+    # Dashboard totals ignore the status dimension: every visible file (any status) and the
+    # inactive subset that needs follow-up.
+    any_status = and_(Property.agency_id == actor.agency_id, *_visible_filter(actor))
     week_ago = datetime.now(UTC) - timedelta(days=7)
     row = session.execute(
         select(
@@ -745,6 +748,8 @@ def stats(session: Session, actor: AuthContext) -> dict[str, Any]:
             func.count().filter(
                 and_(base, Property.contract_end_date.between(today, today + timedelta(days=30)))
             ),
+            func.count().filter(any_status),
+            func.count().filter(and_(any_status, Property.status == "inactive")),
         ).select_from(Property)
     ).one()
     by_deal = dict(
@@ -760,6 +765,8 @@ def stats(session: Session, actor: AuthContext) -> dict[str, Any]:
         "contracts_overdue": row[3],
         "contracts_ending_7_days": row[4],
         "contracts_ending_30_days": row[5],
+        "total_files": row[6],
+        "total_inactive": row[7],
     }
 
 
