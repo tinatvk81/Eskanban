@@ -524,4 +524,18 @@ export const en: Messages = {
     securityIntro: "Enter your current password to set a new one.",
     passwordSaved: "Password changed successfully.",
   },
+  settings: {
+    openLabel: "Open settings",
+    title: "Settings",
+    close: "Close",
+    tabs: { workspace: "Workspace", personal: "Personal" },
+    workspace: {
+      displayRoleLabel: "Display role",
+      displayRoleHint: "Preview only — in advisor view, only that advisor's files are shown.",
+    },
+    personal: {
+      languageLabel: "Interface language",
+      themeLabel: "Display mode",
+    },
+  },
 };

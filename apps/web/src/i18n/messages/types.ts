@@ -514,4 +514,12 @@ export type Messages = {
     securityIntro: string;
     passwordSaved: string;
   };
+  settings: {
+    openLabel: string;
+    title: string;
+    close: string;
+    tabs: { workspace: string; personal: string };
+    workspace: { displayRoleLabel: string; displayRoleHint: string };
+    personal: { languageLabel: string; themeLabel: string };
+  };
 };

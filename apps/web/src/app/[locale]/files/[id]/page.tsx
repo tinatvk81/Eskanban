@@ -60,9 +60,7 @@ export default async function FileDetailPage({
 
   return (
     <main className="container files-page">
-      <Topbar locale={locale} t={t} path={`/files/${id}`}>
-        <LogoutButton locale={locale} label={t.auth.logout} />
-      </Topbar>
+      <Topbar locale={locale} t={t} path={`/files/${id}`} user={current.data.user} />
 
       <p>
         <Link href={`/${locale}/files`} className="files-btn">{t.fileDetail.back}</Link>

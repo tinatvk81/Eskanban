@@ -50,9 +50,7 @@ vi.mock("@/components/Topbar", () => ({
   ),
 }));
 
-vi.mock("@/components/LogoutButton", () => ({
-  LogoutButton: () => <div data-testid="logout-button" />,
-}));
+
 
 vi.mock("@/components/PropertyDetail", () => ({
   PropertyDetail: (props: unknown) => {
@@ -232,7 +230,6 @@ describe("FileDetailPage", () => {
     render(page);
 
     expect(screen.getByTestId("topbar")).toBeTruthy();
-    expect(screen.getByTestId("logout-button")).toBeTruthy();
     expect(screen.getByTestId("property-detail")).toBeTruthy();
     expect(screen.getByTestId("property-actions")).toBeTruthy();
     expect(screen.getByTestId("property-history")).toBeTruthy();

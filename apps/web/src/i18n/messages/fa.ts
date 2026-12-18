@@ -523,4 +523,18 @@ export const fa: Messages = {
     securityIntro: "برای تغییر رمز عبور، ابتدا رمز فعلی خود را وارد کنید.",
     passwordSaved: "رمز عبور با موفقیت تغییر کرد.",
   },
+  settings: {
+    openLabel: "باز کردن تنظیمات",
+    title: "تنظیمات",
+    close: "بستن",
+    tabs: { workspace: "فضای کاری", personal: "شخصی" },
+    workspace: {
+      displayRoleLabel: "نقش نمایش",
+      displayRoleHint: "این گزینه فقط برای پیش‌نمایش است؛ در نقش مشاور فقط فایل‌های همان مشاور نمایش داده می‌شود.",
+    },
+    personal: {
+      languageLabel: "زبان رابط کاربری",
+      themeLabel: "حالت نمایش",
+    },
+  },
 };

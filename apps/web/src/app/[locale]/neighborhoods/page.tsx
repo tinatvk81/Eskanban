@@ -38,8 +38,8 @@ export default async function NeighborhoodsPage({
 
   return (
     <main className="container files-page">
-      <Topbar locale={locale} t={t} path="/neighborhoods" />
-      <h1>{t.neighborhoodPreferences.title}</h1>
+            <Topbar locale={locale} t={t} path="/neighborhoods" user={current.data.user} />
+            <h1>{t.neighborhoodPreferences.title}</h1>
       <p className="page-intro">{t.neighborhoodPreferences.intro}</p>
       <NeighborhoodPreferences messages={t.neighborhoodPreferences} />
       {current.data.user.role === "manager" ? (

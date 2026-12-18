@@ -2,9 +2,11 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
+import { SettingsModal } from "@/components/SettingsModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/types";
+import type { ApiUser } from "@/lib/types";
 
 type Props = {
   locale: Locale;
@@ -13,6 +15,7 @@ type Props = {
   children?: React.ReactNode;
   variant?: "marketing" | "app";
   showNav?: boolean;
+  user?: ApiUser;
 };
 
 export function Topbar({
@@ -22,8 +25,10 @@ export function Topbar({
   children,
   variant = "app",
   showNav = variant === "app",
+  user,
 }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const sidebarId = useId();
   const closeSidebar = () => setSidebarOpen(false);
 
@@ -35,7 +40,6 @@ export function Topbar({
   const listingsHref = `/${locale}/listings`;
   const usersHref = `/${locale}/users`;
   const neighborhoodsHref = `/${locale}/neighborhoods`;
-  const accountHref = `/${locale}/account`;
 
   return (
     <>
@@ -106,19 +110,31 @@ export function Topbar({
                 <span className="app-sidebar__link is-disabled" aria-disabled="true">
                   {t.navigation.agencySettings}
                 </span>
-                <Link
-                  href={accountHref}
-                  className="app-sidebar__link"
-                  aria-current={path.startsWith("/account") ? "page" : undefined}
-                  onClick={closeSidebar}
-                >
-                  {t.navigation.accountSettings}
-                </Link>
                 <span className="app-sidebar__link is-disabled" aria-disabled="true">
                   {t.navigation.regionalSettings}
                 </span>
               </section>
             </nav>
+
+            {user && (
+              <button
+                type="button"
+                className="app-sidebar__user"
+                onClick={() => setSettingsOpen(true)}
+                aria-haspopup="dialog"
+                aria-label={t.settings.openLabel}
+              >
+                <span className="app-sidebar__user-avatar" aria-hidden="true">
+                  {user.full_name.trim().charAt(0)}
+                </span>
+                <span className="app-sidebar__user-text">
+                  <span className="app-sidebar__user-name">{user.full_name}</span>
+                  <span className="app-sidebar__user-role">
+                    {user.role === "manager" ? t.dashboard.roles.manager : t.dashboard.roles.advisor}
+                  </span>
+                </span>
+              </button>
+            )}
           </aside>
         </>
       )}
@@ -148,19 +164,21 @@ export function Topbar({
         <div className="actions">
           {children}
 
-          {variant === "app" && (
-            <ThemeToggle
-              label={t.theme.toggle}
-              lightLabel={t.theme.light}
-              darkLabel={t.theme.dark}
-            />
+          {!user && variant === "app" && (
+            <ThemeToggle label={t.theme.toggle} lightLabel={t.theme.light} darkLabel={t.theme.dark} />
           )}
 
-          <Link className="btn" href={`/${other}${path}`} hrefLang={other}>
-            {t.language.switchTo}
-          </Link>
+          {!user && (
+            <Link className="btn" href={`/${other}${path}`} hrefLang={other}>
+              {t.language.switchTo}
+            </Link>
+          )}
         </div>
       </header>
+
+      {settingsOpen && user && (
+        <SettingsModal locale={locale} t={t} path={path} user={user} onClose={() => setSettingsOpen(false)} />
+      )}
     </>
   );
 }

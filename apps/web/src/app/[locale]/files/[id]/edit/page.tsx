@@ -49,9 +49,8 @@ export default async function EditFilePage({
 
   return (
     <main className="container files-page">
-      <Topbar locale={locale} t={t} path={`/files/${id}/edit`}>
-        <LogoutButton locale={locale} label={t.auth.logout} />
-      </Topbar>
+      <Topbar locale={locale} t={t} path={`/files/${id}/edit`} user={current.data.user} />
+      
 
       <p>
         <Link href={`/${locale}/files/${id}`} className="files-btn">{t.fileDetail.back}</Link>

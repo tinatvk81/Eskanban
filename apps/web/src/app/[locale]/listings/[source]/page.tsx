@@ -122,8 +122,8 @@ export default async function CollectedSourcePage({
 
   return (
     <main className="container files-page">
-      <Topbar locale={locale} t={t} path={`/listings/${source}`} />
-      <h1>{c.sources[source]}</h1>
+            <Topbar locale={locale} t={t} path={`/listings/${source}`} user={current.data.user} />
+            <h1>{c.sources[source]}</h1>
       <p className="files-muted">{c.title}</p>
 
       <CollectedListingsFilters

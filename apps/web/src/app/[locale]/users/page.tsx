@@ -44,8 +44,8 @@ export default async function UsersPage({
 
   return (
     <main className="container users-page">
-      <Topbar locale={locale} t={t} path="/users" />
-      <h1>{u.title}</h1>
+            <Topbar locale={locale} t={t} path="/users" user={current.data.user} />
+            <h1>{u.title}</h1>
       <p className="page-intro">{u.intro}</p>
 
       <section className="users-seats" aria-label={u.seatsSummary}>

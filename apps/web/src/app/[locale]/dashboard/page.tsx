@@ -74,9 +74,8 @@ export default async function DashboardPage({
 
   return (
     <main className="container dashboard-page">
-      <Topbar locale={locale} t={t} path="/dashboard">
-        <LogoutButton locale={locale} label={t.auth.logout} />
-      </Topbar>
+      <Topbar locale={locale} t={t} path="/dashboard" user={current.data.user} />
+      
 
       <section className="hero">
         <h1>

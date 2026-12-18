@@ -93,11 +93,11 @@ const advisors: AdvisorOption[] =
 
   return (
     <main className="container files-page">
-      <Topbar locale={locale} t={t} path="/files">
+      <Topbar locale={locale} t={t} path="/files" user={current.data.user}>
         <Link href={`/${locale}/listings`} className="files-btn">
           {t.listings.navLink}
         </Link>
-        <LogoutButton locale={locale} label={t.auth.logout} />
+        {/* <LogoutButton locale={locale} label={t.auth.logout} /> */}
       </Topbar>
 
       <div className="files-head">

@@ -47,9 +47,7 @@ export default async function NewFilePage({ params }: { params: Promise<{ locale
 
   return (
     <main className="container files-page">
-      <Topbar locale={locale} t={t} path="/files/new">
-        <LogoutButton locale={locale} label={t.auth.logout} />
-      </Topbar>
+      <Topbar locale={locale} t={t} path="/files/new" user={current.data.user} />
 
       <p>
         <Link href={`/${locale}/files`} className="files-btn">{t.fileDetail.back}</Link>
