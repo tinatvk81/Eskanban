@@ -304,11 +304,6 @@ export function CollectedCatalogue({ rows: initialRows, vocab, locale, t }: Prop
                     </dl>
                   </section>
                 ))}
-                <div className="files-actions">
-                  <a href={row.url} target="_blank" rel="noreferrer noopener" className="files-link">
-                    {l.viewOriginal}
-                  </a>
-                </div>
               </div>
             ) : null}
           </article>
