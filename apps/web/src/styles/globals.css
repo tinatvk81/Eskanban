@@ -953,3 +953,54 @@ body:has(.app-sidebar) .topbar .actions > * {
   color: #b7c9c1;
 }
 }
+
+.listing-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.listing-detail__group {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+}
+
+.listing-detail__group h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.listing-detail__list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.listing-detail__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.listing-detail__row dt {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.listing-detail__row dd {
+  margin: 0;
+  color: var(--text);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
