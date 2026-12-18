@@ -803,7 +803,9 @@ body:has(.app-sidebar) .topbar .actions > * {
   body:has(.app-sidebar) .topbar .actions {
     flex-wrap: wrap;
   }
-  .modal-overlay {
+}
+
+.modal-overlay {
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -951,7 +953,6 @@ body:has(.app-sidebar) .topbar .actions > * {
 .app-sidebar__user-role {
   font-size: 0.78rem;
   color: #b7c9c1;
-}
 }
 
 .listing-detail {
