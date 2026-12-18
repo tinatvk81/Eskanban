@@ -113,7 +113,7 @@ export default async function ListingsPage({
 
   return (
     <main className="container files-page">
-      <Topbar locale={locale} t={t} path="/listings" />
+      <Topbar locale={locale} t={t} path="/listings" user={current.data.user} />
       <div className="files-head">
         <h1>{l.title}</h1>
         <div className="files-actions">

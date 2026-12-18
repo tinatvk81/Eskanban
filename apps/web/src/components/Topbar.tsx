@@ -2,7 +2,6 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { SettingsModal } from "@/components/SettingsModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/types";
@@ -28,7 +27,6 @@ export function Topbar({
   user,
 }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const sidebarId = useId();
   const closeSidebar = () => setSidebarOpen(false);
 
@@ -40,6 +38,7 @@ export function Topbar({
   const listingsHref = `/${locale}/listings`;
   const usersHref = `/${locale}/users`;
   const neighborhoodsHref = `/${locale}/neighborhoods`;
+  const settingsHref = `/${locale}/settings`;
 
   return (
     <>
@@ -102,12 +101,11 @@ export function Topbar({
             </nav>
 
             {user && (
-              <button
-                type="button"
+              <Link
+                href={settingsHref}
                 className="app-sidebar__user"
-                onClick={() => setSettingsOpen(true)}
-                aria-haspopup="dialog"
                 aria-label={t.settings.openLabel}
+                onClick={closeSidebar}
               >
                 <span className="app-sidebar__user-avatar" aria-hidden="true">
                   {user.full_name.trim().charAt(0)}
@@ -118,7 +116,7 @@ export function Topbar({
                     {user.role === "manager" ? t.dashboard.roles.manager : t.dashboard.roles.advisor}
                   </span>
                 </span>
-              </button>
+              </Link>
             )}
           </aside>
         </>
@@ -160,10 +158,6 @@ export function Topbar({
           )}
         </div>
       </header>
-
-      {settingsOpen && user && (
-        <SettingsModal locale={locale} t={t} path={path} user={user} onClose={() => setSettingsOpen(false)} />
-      )}
     </>
   );
 }
