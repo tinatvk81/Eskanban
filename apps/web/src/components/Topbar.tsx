@@ -30,17 +30,17 @@ export function Topbar({
   const sidebarId = useId();
   const closeSidebar = () => setSidebarOpen(false);
 
-  const other: Locale = locale === "fa" ? "en" : "fa";
-  const isListingsActive = path === "/listings" || path.startsWith("/listings/");
-
   const dashboardHref = `/${locale}/dashboard`;
   const filesHref = `/${locale}/files`;
   const listingsHref = `/${locale}/listings`;
   const usersHref = `/${locale}/users`;
   const neighborhoodsHref = `/${locale}/neighborhoods`;
   const settingsHref = `/${locale}/settings`;
-
   const reportsHref = `/${locale}/reports`;
+  const isListingsActive = path === "/listings" || path.startsWith("/listings/");
+
+  const hasAppActions = Boolean(children) || (!user && variant === "app");
+
   return (
     <>
       {showNav && variant === "app" && (
@@ -54,8 +54,13 @@ export function Topbar({
             className={`app-sidebar${sidebarOpen ? " app-sidebar--open" : ""}`}
             aria-label={t.navigation.main}
           >
-            <Link href={dashboardHref} className="app-sidebar__brand" onClick={closeSidebar}>
-              {t.brand}
+            <Link
+              href={`/${locale}`}
+              className="app-sidebar__brand app-sidebar__brand--site"
+              onClick={closeSidebar}
+            >
+              <span className="app-sidebar__brand-name">{t.brand}</span>
+              <span className="app-sidebar__brand-hint">مشاهده سایت</span>
             </Link>
 
             <nav className="app-sidebar__nav" aria-label={t.navigation.main}>
@@ -159,25 +164,14 @@ export function Topbar({
           </button>
         )}
 
-        <div className="actions">
-          {children}
-
-          {!user && variant === "app" && (
-            <ThemeToggle label={t.theme.toggle} lightLabel={t.theme.light} darkLabel={t.theme.dark} />
-          )}
-
-          {variant === "marketing" && !user && (
-            <Link className="btn btn-ghost" href={`/${locale}/login`}>
-              {t.marketing.demoCta}
-            </Link>
-          )}
-          
-          {!user && (
-            <Link className="btn" href={`/${other}${path}`} hrefLang={other}>
-              {t.language.switchTo}
-            </Link>
-          )}
-        </div>
+        {hasAppActions && (
+          <div className="actions">
+            {children}
+            {!user && variant === "app" && (
+              <ThemeToggle label={t.theme.toggle} lightLabel={t.theme.light} darkLabel={t.theme.dark} />
+            )}
+          </div>
+        )}
       </header>
     </>
   );

@@ -236,31 +236,27 @@ a {
 }
 
 /* ---------- Marketing / Landing ---------- */
-
 .marketing-page {
-  /* Landing always uses dark colors,
-     independently from the saved app theme. */
+  color-scheme: light;
 
-  color-scheme: dark;
+  --bg: #F5F3EF;
+  --bg-alt: #FBF9F5;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --border: #E4DED5;
+  --border-strong: #8C8070;
 
-  --bg: #0F0E0C;
-  --bg-alt: #17140F;
-  --surface: #1E1A15;
-  --surface-raised: #27201A;
-  --border: #332A20;
-  --border-strong: #8a7e6c;
+  --text: #221F1A;
+  --text-muted: #6B6158;
 
-  --text: #F4EFE9;
-  --text-muted: #B4A99B;
-
-  --accent: #daa520;
-  --accent-hover: #b8860b;
-  --accent-text: #daa520;
+  --accent: #E8863C;
+  --accent-hover: #B65419;
+  --accent-text: #B65419;
   --on-accent: #14141f;
-  --accent-soft: rgba(218, 165, 32, 0.14);
+  --accent-soft: rgba(232, 134, 60, 0.18);
 
-  --success: #7488C4;
-  --danger: #f87171;
+  --success: #455799;
+  --danger: #b91c1c;
 
   min-height: 100vh;
   width: 100%;
@@ -789,6 +785,19 @@ a {
   font-weight: 800;
   text-decoration: none;
 }
+.app-sidebar__brand--site {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 2rem;
+}
+.app-sidebar__brand--site:hover { background: rgba(255, 255, 255, 0.12); }
+.app-sidebar__brand-name { color: var(--accent); font-size: 1.3rem; font-weight: 800; }
+.app-sidebar__brand-hint { color: var(--navy-text-muted); font-size: 0.75rem; }
+
 
 .app-sidebar__nav {
   display: flex;
@@ -1186,3 +1195,16 @@ body:has(.app-sidebar) .topbar .actions > * {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
+
+.app-sidebar__brand--site {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 2rem;
+}
+.app-sidebar__brand--site:hover { background: rgba(255, 255, 255, 0.12); }
+.app-sidebar__brand-name { color: var(--accent); font-size: 1.3rem; font-weight: 800; }
+.app-sidebar__brand-hint { color: var(--navy-text-muted); font-size: 0.75rem; }
