@@ -289,3 +289,13 @@ class StatsOut(BaseModel):
     contracts_ending_30_days: int
     total_files: int
     total_inactive: int
+
+
+class TimelinePoint(BaseModel):
+    date: date
+    count: int
+
+
+class TimelineOut(BaseModel):
+    days: int
+    points: list[TimelinePoint]

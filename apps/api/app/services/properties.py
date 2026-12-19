@@ -855,3 +855,38 @@ def suggest_districts(
             unique.setdefault(key, district)
     values = list(unique.values())
     return values[offset : offset + min(limit, 100)]
+
+def timeline(
+    session: Session,
+    actor: AuthContext,
+    days: int,
+    owner_user_id: uuid.UUID | None = None,
+) -> dict[str, Any]:
+    _require_tenant(session)
+    since = datetime.now(UTC) - timedelta(days=days)
+    base = [
+        Property.agency_id == actor.agency_id,
+        *_visible_filter(actor),
+        Property.status == "active",
+    ]
+    if owner_user_id is not None:
+        base.append(Property.owner_user_id == owner_user_id)
+
+    day_col = func.date(Property.created_at)
+    rows = session.execute(
+        select(day_col.label("day"), func.count())
+        .select_from(Property)
+        .where(and_(*base, Property.created_at >= since))
+        .group_by(day_col)
+    ).all()
+    counts = {row.day: row[1] for row in rows}
+
+    today = _today()
+    points = [
+        {
+            "date": today - timedelta(days=offset),
+            "count": counts.get(today - timedelta(days=offset), 0),
+        }
+        for offset in range(days - 1, -1, -1)
+    ]
+    return {"days": days, "points": points}

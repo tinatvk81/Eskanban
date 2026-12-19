@@ -514,7 +514,54 @@ def test_similar_and_stats_over_http(client, team, city_ids):
         == 0
     )
 
+from datetime import UTC, datetime, timedelta
 
+
+def test_timeline_over_http(client, team, city_ids, db):
+    f1 = create(client, team["adv1"], city_ids["mashhad"], address="today-1")
+    f2 = create(client, team["adv1"], city_ids["mashhad"], address="yesterday-1")
+
+    with db.connect() as connection:
+        connection.exec_driver_sql(
+            "UPDATE properties SET created_at = created_at - interval '1 day' WHERE id = %s::uuid",
+            (uuid.UUID(f2["id"]),),
+        )
+        connection.commit()
+
+    res = client.get(f"{BASE}/stats/timeline?days=7", headers=auth(team["adv1"]))
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["days"] == 7 and len(data["points"]) == 7
+
+    counts = {p["date"]: p["count"] for p in data["points"]}
+    today_str = datetime.now(UTC).date().isoformat()
+    yesterday_str = (datetime.now(UTC).date() - timedelta(days=1)).isoformat()
+    assert counts[today_str] == 1
+    assert counts[yesterday_str] == 1
+
+    # Advisor 2 sees nothing (visibility rules apply the same as /stats).
+    res_adv2 = client.get(f"{BASE}/stats/timeline?days=7", headers=auth(team["adv2"]))
+    assert all(p["count"] == 0 for p in res_adv2.json()["points"])
+
+    # Manager sees the combined total.
+    res_mgr = client.get(f"{BASE}/stats/timeline?days=7", headers=auth(team["manager"]))
+    mgr_counts = {p["date"]: p["count"] for p in res_mgr.json()["points"]}
+    assert mgr_counts[today_str] == 1 and mgr_counts[yesterday_str] == 1
+
+    # owner_user_id filter narrows to one advisor.
+    res_filtered = client.get(
+        f"{BASE}/stats/timeline?days=7&owner_user_id={team['adv1_id']}",
+        headers=auth(team["manager"]),
+    )
+    filtered_counts = {p["date"]: p["count"] for p in res_filtered.json()["points"]}
+    assert filtered_counts[today_str] == 1
+
+    # Invalid `days` value is rejected.
+    assert client.get(f"{BASE}/stats/timeline?days=5", headers=auth(team["adv1"])).status_code == 422
+
+    # Auth required.
+    assert client.get(f"{BASE}/stats/timeline").status_code == 401
+    
 def test_other_agency_cannot_touch_anything(client, team, city_ids):
     f = create(client, team["adv1"], city_ids["mashhad"])
     h = auth(team["other"])

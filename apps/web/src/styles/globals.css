@@ -587,7 +587,38 @@ a {
     grid-template-columns: 1fr;
   }
 }
+/* ---------- Reports timeline ---------- */
+.reports-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
 
+.reports-timeline-svg {
+  width: 100%;
+  height: auto;
+  margin-block-start: 0.5rem;
+}
+
+.reports-timeline-axis {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.reports-timeline-dot {
+  fill: var(--accent, #daa520);
+}
+
+.reports-timeline-count {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.reports-timeline-date {
+  font-size: 10px;
+  fill: var(--text-muted);
+}
 /* ---------- Application shell ---------- */
 .app-sidebar {
   position: fixed;

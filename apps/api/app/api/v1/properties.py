@@ -4,7 +4,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
-
+from typing import Literal
 from app.api.deps import get_context, get_data_db, require_manager
 from app.db.models import Property
 from app.schemas.properties import (
@@ -20,6 +20,7 @@ from app.schemas.properties import (
     SimilarOut,
     StatsOut,
     StatusChange,
+    TimelineOut,
 )
 from app.services import properties as svc
 from app.services.auth import AuthContext
@@ -185,6 +186,15 @@ def get_stats(
 ) -> StatsOut:
     return StatsOut(**svc.stats(db, ctx))
 
+
+@router.get("/stats/timeline", response_model=TimelineOut)
+def get_stats_timeline(
+    days: Literal[1, 7, 30, 60, 90, 365] = 7,
+    owner_user_id: uuid.UUID | None = None,
+    ctx: AuthContext = Depends(get_context),
+    db: Session = Depends(get_data_db),
+) -> TimelineOut:
+    return TimelineOut(**svc.timeline(db, ctx, days, owner_user_id))
 
 @router.get("/similar", response_model=list[SimilarOut])
 def similar(

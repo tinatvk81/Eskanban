@@ -86,7 +86,12 @@ export type PropertyStats = {
   total_files: number;
   total_inactive: number;
 };
+export type TimelinePoint = { date: string; count: number };
 
+export type PropertyTimeline = {
+  days: number;
+  points: TimelinePoint[];
+};
 export type HistoryEntry = {
   id: string;
   user: { id: string; full_name: string };

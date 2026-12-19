@@ -11,6 +11,7 @@ export const fa: Messages = {
     listings: "آگهی‌ها",
     members: "اعضای آژانس",
     neighborhoods: "محدوده‌های محله‌ای",
+    reports: "گزارش‌ها",
     overviewSection: "نمای کلی",
     propertySection: "مدیریت املاک",
     listingsSection: "مدیریت آگهی‌ها",
@@ -95,6 +96,29 @@ export const fa: Messages = {
       weeksAgo: "{n} هفتهٔ پیش",
     },
   },
+  reports: {
+    pageTitle: "گزارش‌ها",
+    pageSubtitle: "شاخص‌ها و روند ثبت فایل‌های ملکی",
+    cards: {
+      totalFiles: "کل فایل‌های ملکی",
+      active: "آگهی‌های فعال",
+      activeHint: "{percent}٪ از کل آگهی‌ها",
+      inactive: "آگهی‌های غیرفعال",
+      newThisWeek: "ثبت‌های این هفته",
+    },
+    timelineTitle: "روند ثبت املاک",
+    timelineSubtitle: "تعداد فایل‌های ثبت‌شده به تفکیک روز",
+    rangeFilterLabel: "بازهٔ زمانی",
+    rangeOptions: {
+      "1": "۱ روز گذشته",
+      "7": "۷ روز گذشته",
+      "30": "۳۰ روز گذشته",
+      "60": "۶۰ روز گذشته",
+      "90": "۹۰ روز گذشته",
+      "365": "۱ سال گذشته",
+    },
+  },
+
   errors: {
     invalidCredentials: "شماره موبایل یا رمز عبور درست نیست.",
     accountLocked: "به دلیل تلاش‌های ناموفق، ورود موقتاً بسته شد. {minutes} دقیقه دیگر دوباره تلاش کنید.",

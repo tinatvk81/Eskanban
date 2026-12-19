@@ -8,6 +8,7 @@ export type Messages = {
     listings: string;
     members: string;
     neighborhoods: string;
+    reports: string;
     overviewSection: string;
     propertySection: string;
     listingsSection: string;
@@ -91,6 +92,21 @@ export type Messages = {
       daysAgo: string;
       weeksAgo: string;
     };
+  };
+  reports: {
+    pageTitle: string;
+    pageSubtitle: string;
+    cards: {
+      totalFiles: string;
+      active: string;
+      activeHint: string;
+      inactive: string;
+      newThisWeek: string;
+    };
+    timelineTitle: string;
+    timelineSubtitle: string;
+    rangeFilterLabel: string;
+    rangeOptions: Record<"1" | "7" | "30" | "60" | "90" | "365", string>;
   };
   errors: {
     invalidCredentials: string;

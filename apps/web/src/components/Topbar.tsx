@@ -40,6 +40,7 @@ export function Topbar({
   const neighborhoodsHref = `/${locale}/neighborhoods`;
   const settingsHref = `/${locale}/settings`;
 
+  const reportsHref = `/${locale}/reports`;
   return (
     <>
       {showNav && variant === "app" && (
@@ -80,6 +81,9 @@ export function Topbar({
                 </Link>
                 <Link href={neighborhoodsHref} className="app-sidebar__link" aria-current={path.startsWith("/neighborhoods") ? "page" : undefined} onClick={closeSidebar}>
                   {t.navigation.neighborhoods}
+                </Link>
+                <Link href={reportsHref} className="app-sidebar__link" aria-current={path.startsWith("/reports") ? "page" : undefined} onClick={closeSidebar}>
+                  {t.navigation.reports}
                 </Link>
               </section>
 
