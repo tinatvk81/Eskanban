@@ -2,9 +2,8 @@ import math
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
-from typing import Literal
 from app.api.deps import get_context, get_data_db, require_manager
 from app.db.models import Property
 from app.schemas.properties import (
@@ -186,14 +185,21 @@ def get_stats(
 ) -> StatsOut:
     return StatsOut(**svc.stats(db, ctx))
 
+ALLOWED_TIMELINE_DAYS = (1, 7, 30, 60, 90, 365)
+
 
 @router.get("/stats/timeline", response_model=TimelineOut)
 def get_stats_timeline(
-    days: Literal[1, 7, 30, 60, 90, 365] = 7,
+    days: int = Query(7),
     owner_user_id: uuid.UUID | None = None,
     ctx: AuthContext = Depends(get_context),
     db: Session = Depends(get_data_db),
 ) -> TimelineOut:
+    if days not in ALLOWED_TIMELINE_DAYS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"days must be one of {', '.join(map(str, ALLOWED_TIMELINE_DAYS))}",
+        )
     return TimelineOut(**svc.timeline(db, ctx, days, owner_user_id))
 
 @router.get("/similar", response_model=list[SimilarOut])
