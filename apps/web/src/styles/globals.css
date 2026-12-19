@@ -1208,3 +1208,19 @@ body:has(.app-sidebar) .topbar .actions > * {
 .app-sidebar__brand--site:hover { background: rgba(255, 255, 255, 0.12); }
 .app-sidebar__brand-name { color: var(--accent); font-size: 1.3rem; font-weight: 800; }
 .app-sidebar__brand-hint { color: var(--navy-text-muted); font-size: 0.75rem; }
+.cities-coverage .hint {
+  margin-block-start: 0.75rem;
+}
+.marketing-page .hero {
+  background: var(--navy);
+  color: #F4EFE9;
+  padding: clamp(2rem, 5vw, 3.5rem);
+  border-radius: var(--radius-lg);
+}
+.marketing-page .hero p {
+  color: rgba(244, 239, 233, 0.75);
+}
+.marketing-page .hero .hero-tag {
+  background: rgba(232, 134, 60, 0.2);
+  color: #E8863C;
+}
