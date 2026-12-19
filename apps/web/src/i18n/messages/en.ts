@@ -665,4 +665,42 @@ export const en: Messages = {
       themeLabel: "Display mode",
     },
   },
+  marketing: {
+    nav: { cities: "City coverage", partners: "Partner agencies" },
+    demoCta: "Enter the demo",
+    hero: {
+      tag: "Built for Mashhad's real-estate agencies",
+      title: "Property management,",
+      titleAccent: "from file to contract.",
+      description:
+        "Manage your team's property files, listings and reports in one unified workspace.",
+      cta: "View the dashboard",
+    },
+    cities: {
+      sectionLabel: "City coverage",
+      title: "We started in Mashhad.",
+      subtitle:
+        "Eskanban is currently available to agencies in Mashhad. Coverage for other cities will follow.",
+      activeHint: "Mashhad — active and ready to use",
+      names: {
+        mashhad: "Mashhad",
+        tehran: "Tehran",
+        tabriz: "Tabriz",
+        isfahan: "Isfahan",
+        shiraz: "Shiraz",
+      },
+    },
+    partners: {
+      title: "Partner agencies",
+      subtitle: "A sample preview of Eskanban's partner agency badges.",
+      names: ["Agency 1", "Agency 2", "Agency 3", "Agency 4"],
+    },
+    footer: {
+      contactHeading: "Contact & legal",
+      email: "hello@melkyarapp.ir",
+      quickLinksHeading: "Quick links",
+      tagline: "A unified workspace for real-estate agencies.",
+      copyright: "© 2026 Eskanban. Demo version.",
+    },
+  },
 };

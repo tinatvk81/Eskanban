@@ -128,9 +128,20 @@ export function Topbar({
 
       <header className={`topbar topbar--${variant}`}>
         {variant === "marketing" && (
-          <Link href={`/${locale}`} className="brand">
-            {t.brand}
-          </Link>
+          <>
+            <Link href={`/${locale}`} className="brand">
+              {t.brand}
+            </Link>
+
+            <nav className="marketing-nav" aria-label={t.navigation.main}>
+              <Link href={`/${locale}#cities-coverage`}>
+                {t.marketing.nav.cities}
+              </Link>
+              <Link href={`/${locale}#partner-agencies`}>
+                {t.marketing.nav.partners}
+              </Link>
+            </nav>
+          </>
         )}
 
         {showNav && variant === "app" && (
@@ -155,6 +166,12 @@ export function Topbar({
             <ThemeToggle label={t.theme.toggle} lightLabel={t.theme.light} darkLabel={t.theme.dark} />
           )}
 
+          {variant === "marketing" && !user && (
+            <Link className="btn btn-ghost" href={`/${locale}/login`}>
+              {t.marketing.demoCta}
+            </Link>
+          )}
+          
           {!user && (
             <Link className="btn" href={`/${other}${path}`} hrefLang={other}>
               {t.language.switchTo}

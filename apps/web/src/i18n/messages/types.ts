@@ -642,4 +642,34 @@ export type Messages = {
     workspace: { displayRoleLabel: string; displayRoleHint: string };
     personal: { languageLabel: string; themeLabel: string };
   };
+    marketing: {
+    nav: { cities: string; partners: string };
+    demoCta: string;
+    hero: {
+      tag: string;
+      title: string;
+      titleAccent: string;
+      description: string;
+      cta: string;
+    };
+    cities: {
+      sectionLabel: string;
+      title: string;
+      subtitle: string;
+      activeHint: string;
+      names: Record<"mashhad" | "tehran" | "tabriz" | "isfahan" | "shiraz", string>;
+    };
+    partners: {
+      title: string;
+      subtitle: string;
+      names: string[];
+    };
+    footer: {
+      contactHeading: string;
+      email: string;
+      quickLinksHeading: string;
+      tagline: string;
+      copyright: string;
+    };
+  };
 };

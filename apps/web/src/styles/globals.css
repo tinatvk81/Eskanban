@@ -318,6 +318,151 @@ a {
   }
 }
 
+/* --- Marketing: nav --- */
+.marketing-nav {
+  display: flex;
+  gap: 1.5rem;
+  margin-inline-start: auto;
+  margin-inline-end: 1.5rem;
+}
+
+.marketing-nav a {
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.marketing-nav a:hover {
+  color: var(--accent-text);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent-text);
+}
+
+.btn-ghost:hover {
+  background: var(--accent-soft);
+}
+
+.marketing-page .hero-tag {
+  display: inline-block;
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.85rem;
+  margin-block-end: 1rem;
+}
+
+.marketing-page .hero h1 .accent {
+  color: var(--accent-text);
+}
+
+.cities-coverage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: center;
+  padding-block: 3rem;
+  background: var(--bg-alt);
+  border-radius: var(--radius-lg);
+}
+
+.cities-coverage__map {
+  width: 100%;
+  height: auto;
+}
+
+.cities-coverage__city {
+  fill: var(--border-strong);
+}
+
+.cities-coverage__city--active {
+  fill: var(--accent);
+}
+
+.cities-coverage__city-label {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.cities-coverage__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block-start: 1rem;
+}
+
+.city-chip {
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.city-chip--active {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.partner-agencies__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-block-start: 1.5rem;
+}
+
+.partner-agency-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.marketing-footer {
+  margin-block-start: 4rem;
+  padding-block: 3rem;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+}
+
+.marketing-footer h3 {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-block-end: 0.75rem;
+}
+
+.marketing-footer a {
+  display: block;
+  color: var(--text);
+  text-decoration: none;
+  margin-block-end: 0.5rem;
+}
+
+.marketing-footer a:hover {
+  color: var(--accent-text);
+}
+
+@media (max-width: 720px) {
+  .cities-coverage {
+    grid-template-columns: 1fr;
+  }
+  .marketing-footer {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 /* ---------- Dashboard ---------- */
 .dash-head {
@@ -341,7 +486,7 @@ a {
   padding: clamp(1.25rem, 3vw, 2rem);
   margin-block-end: 1.5rem;
   border-radius: var(--radius);
-  background: linear-gradient(115deg, #0e2a47 0%, #123a63 60%, #1b4a7a 100%);
+  background: linear-gradient(115deg, var(--navy) 0%, var(--navy-soft) 60%, #1C3A63 100%);
   color: #fff;
 }
 
@@ -630,8 +775,8 @@ a {
   width: 264px;
   padding: 1.5rem 1rem;
   overflow-y: auto;
-  background: #162228;
-  color: #f5f7f4;
+  background: var(--navy);
+  color: var(--navy-text);
   border-inline-end: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -639,7 +784,7 @@ a {
   display: block;
   margin: 0.25rem 0 2rem;
   padding: 0.25rem 0.75rem;
-  color: #f5d47a;
+  color: var(--accent);
   font-size: 1.45rem;
   font-weight: 800;
   text-decoration: none;
@@ -660,7 +805,7 @@ a {
 .app-sidebar__section h2 {
   margin: 0 0 0.35rem;
   padding-inline: 0.75rem;
-  color: #b7c9c1;
+  color: var(--navy-text-muted);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -685,8 +830,8 @@ a {
 }
 
 .app-sidebar__link[aria-current="page"] {
-  background: #daa520;
-  color: #17231d;
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 800;
 }
 
@@ -949,7 +1094,7 @@ body:has(.app-sidebar) .topbar .actions > * {
   border: none;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.06);
-  color: #f5f7f4;
+  color: var(--navy-text);
   cursor: pointer;
   text-align: start;
 }
@@ -966,8 +1111,8 @@ body:has(.app-sidebar) .topbar .actions > * {
   height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #daa520;
-  color: #17231d;
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 800;
 }
 
@@ -988,7 +1133,7 @@ body:has(.app-sidebar) .topbar .actions > * {
 
 .app-sidebar__user-role {
   font-size: 0.78rem;
-  color: #b7c9c1;
+  color: var(--navy-text-muted);
 }
 
 .listing-detail {
