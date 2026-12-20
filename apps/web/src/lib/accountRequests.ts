@@ -29,3 +29,31 @@ export function buildUpdateProfileBody(raw: unknown): AccountRequest {
 
   return { ok: true, path: "/api/v1/auth/me", body: { full_name, email: email || null } };
 }
+
+export function buildUpdatePreferencesBody(raw: unknown): AccountRequest {
+  const body = isRecord(raw) ? raw : {};
+  const theme = body.theme_override;
+  const currency = body.currency_override;
+  const themeOk = theme === null || theme === "light" || theme === "dark";
+  const currencyOk = currency === null || currency === "toman" || currency === "rial";
+  if (!themeOk) return invalid("invalid theme_override");
+  if (!currencyOk) return invalid("invalid currency_override");
+  return {
+    ok: true,
+    path: "/api/v1/auth/me/preferences",
+    body: { theme_override: theme ?? null, currency_override: currency ?? null },
+  };
+}
+
+export function buildUpdateAgencySettingsBody(raw: unknown): AccountRequest {
+  const body = isRecord(raw) ? raw : {};
+  const theme = body.default_theme;
+  const currency = body.default_currency;
+  if (theme !== "light" && theme !== "dark") return invalid("invalid default_theme");
+  if (currency !== "toman" && currency !== "rial") return invalid("invalid default_currency");
+  return {
+    ok: true,
+    path: "/api/v1/auth/agency-settings",
+    body: { default_theme: theme, default_currency: currency },
+  };
+}

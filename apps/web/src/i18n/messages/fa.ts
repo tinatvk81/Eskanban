@@ -15,10 +15,9 @@ export const fa: Messages = {
     overviewSection: "نمای کلی",
     propertySection: "مدیریت املاک",
     listingsSection: "مدیریت آگهی‌ها",
-    settingsSection: "تنظیمات",
-    agencySettings: "تنظیمات آژانس",
     accountSettings: "تنظیمات حساب کاربری",
-    regionalSettings: "زبان و تنظیمات منطقه‌ای",
+    sidebarManager: "مدیر آژانس",
+    sidebarAdvisor: "مشاور آژانس",
   },
   status: {
     title: "وضعیت سیستم",
@@ -659,11 +658,20 @@ export const fa: Messages = {
     workspace: {
       displayRoleLabel: "نقش نمایش",
       displayRoleHint: "این گزینه فقط برای پیش‌نمایش است؛ در نقش مشاور فقط فایل‌های همان مشاور نمایش داده می‌شود.",
+      agencySettingsHeading: "تنظیمات آژانس",
+      agencySettingsIntro: "این مقدارها پیش‌فرض کل آژانس است. هر عضو می‌تواند در بخش «شخصی» برای خودش آن را تغییر دهد.",
+      defaultThemeLabel: "حالت نمایش پیش‌فرض",
+      defaultCurrencyLabel: "واحد پول پیش‌فرض",
+      save: "ذخیره تنظیمات آژانس",
+      saving: "در حال ذخیره…",
+      saved: "تنظیمات آژانس ذخیره شد.",
     },
     personal: {
       languageLabel: "زبان رابط کاربری",
       themeLabel: "حالت نمایش",
+      currencyLabel: "واحد پول",
     },
+    currencyOptions: { toman: "تومان", rial: "ریال" },
   },
     marketing: {
     nav: { cities: "پوشش شهرها", partners: "آژانس‌های همکار" },

@@ -1,6 +1,6 @@
 import enum
 from datetime import datetime
-
+from app.db.models.agency import Currency, Theme
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -32,6 +32,14 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
         Index("uq_users_email_lower", text("lower(email)"), unique=True),
         CheckConstraint("role IN ('manager', 'advisor')", name="role_valid"),
         CheckConstraint("failed_login_attempts >= 0", name="failed_attempts_non_negative"),
+        CheckConstraint(
+            "theme_override IS NULL OR theme_override IN ('light', 'dark')",
+            name="theme_override_valid",
+        ),
+        CheckConstraint(
+            "currency_override IS NULL OR currency_override IN ('toman', 'rial')",
+            name="currency_override_valid",
+        ),
     )
 
     # Login identifier: normalised E.164 mobile number, unique platform-wide.
@@ -51,6 +59,20 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
 
+    theme_override: Mapped["Theme | None"] = mapped_column(
+        Enum(
+            Theme, name="theme", native_enum=False, length=10,
+            create_constraint=False, values_callable=lambda e: [m.value for m in e],
+        ),
+        nullable=True,
+    )
+    currency_override: Mapped["Currency | None"] = mapped_column(
+        Enum(
+            Currency, name="currency", native_enum=False, length=10,
+            create_constraint=False, values_callable=lambda e: [m.value for m in e],
+        ),
+        nullable=True,
+    )
     # Authentication state
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     must_change_password: Mapped[bool] = mapped_column(

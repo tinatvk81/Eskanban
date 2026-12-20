@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.db.models import Plan, Role
+from app.db.models import Currency, Plan, Role, Theme
 
 
 class LoginRequest(BaseModel):
@@ -13,6 +13,8 @@ class LoginRequest(BaseModel):
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+    theme_override: Theme | None
+    currency_override: Currency | None
 
     id: uuid.UUID
     full_name: str
@@ -23,9 +25,19 @@ class UserOut(BaseModel):
     must_change_password: bool
 
 
+class UpdatePreferencesRequest(BaseModel):
+    theme_override: Theme | None = None
+    currency_override: Currency | None = None
+
+
+class UpdateAgencySettingsRequest(BaseModel):
+    default_theme: Theme
+    default_currency: Currency
+    
 class AgencyOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-
+    default_theme: Theme
+    default_currency: Currency
     id: uuid.UUID
     name: str
     slug: str

@@ -8,6 +8,8 @@ export type ApiUser = {
   role: Role;
   is_active: boolean;
   must_change_password: boolean;
+  theme_override: "light" | "dark" | null;
+  currency_override: "toman" | "rial" | null;
 };
 
 export type ApiAgency = {
@@ -16,6 +18,8 @@ export type ApiAgency = {
   slug: string;
   plan: "solo" | "small" | "large";
   seat_limit: number;
+  default_theme: "light" | "dark";
+  default_currency: "toman" | "rial";
 };
 
 export type MeResponse = { user: ApiUser; agency: ApiAgency };

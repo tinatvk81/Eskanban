@@ -64,17 +64,6 @@ export function Topbar({
             </Link>
 
             <nav className="app-sidebar__nav" aria-label={t.navigation.main}>
-              <section className="app-sidebar__section">
-                <h2>{t.navigation.overviewSection}</h2>
-                <Link
-                  href={dashboardHref}
-                  className="app-sidebar__link"
-                  aria-current={path === "/dashboard" ? "page" : undefined}
-                  onClick={closeSidebar}
-                >
-                  {t.navigation.dashboard}
-                </Link>
-              </section>
 
               <section className="app-sidebar__section">
                 <h2>{t.navigation.propertySection}</h2>
@@ -97,16 +86,6 @@ export function Topbar({
                   {t.navigation.listings}
                 </Link>
               </section>
-
-              <section className="app-sidebar__section">
-                <h2>{t.navigation.settingsSection}</h2>
-                <span className="app-sidebar__link is-disabled" aria-disabled="true">
-                  {t.navigation.agencySettings}
-                </span>
-                <span className="app-sidebar__link is-disabled" aria-disabled="true">
-                  {t.navigation.regionalSettings}
-                </span>
-              </section>
             </nav>
 
             {user && (
@@ -122,7 +101,8 @@ export function Topbar({
                 <span className="app-sidebar__user-text">
                   <span className="app-sidebar__user-name">{user.full_name}</span>
                   <span className="app-sidebar__user-role">
-                    {user.role === "manager" ? t.dashboard.roles.manager : t.dashboard.roles.advisor}
+                    {user.role === "manager" ? t.navigation.sidebarManager : t.navigation.sidebarAdvisor}
+                   
                   </span>
                 </span>
               </Link>

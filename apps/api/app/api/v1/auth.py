@@ -5,8 +5,10 @@ from sqlalchemy.orm import Session
 from app.api.deps import (
     get_auth_context,
     get_credentials,
+    get_data_db,
     get_system_db,
     get_tenant_db,
+    require_manager,
 )
 from app.db.models import Agency, User
 from app.schemas.auth import (
@@ -15,12 +17,14 @@ from app.schemas.auth import (
     LoginRequest,
     LoginResponse,
     MeResponse,
+    UpdateAgencySettingsRequest,
+    UpdatePreferencesRequest,
     UpdateProfileRequest,
     UserOut,
 )
 from app.services import auth as auth_service
 from app.services.auth import AuthContext
-
+from app.services import agencies
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
@@ -103,3 +107,34 @@ def change_password(
     )
     db.commit()
 
+@router.put("/me/preferences", response_model=UserOut)
+def update_my_preferences(
+    body: UpdatePreferencesRequest,
+    response: Response,
+    ctx: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_tenant_db),
+) -> UserOut:
+    _no_store(response)
+    user = agencies.set_user_preferences(
+        db,
+        ctx.user_id,
+        theme_override=body.theme_override,
+        currency_override=body.currency_override,
+    )
+    db.commit()
+    return UserOut.model_validate(user)
+
+
+@router.put("/agency-settings", response_model=AgencyOut)
+def update_agency_settings(
+    body: UpdateAgencySettingsRequest,
+    response: Response,
+    _: AuthContext = Depends(require_manager),
+    db: Session = Depends(get_data_db),
+) -> AgencyOut:
+    _no_store(response)
+    agency = agencies.update_settings(
+        db, default_theme=body.default_theme, default_currency=body.default_currency
+    )
+    db.commit()
+    return AgencyOut.model_validate(agency)

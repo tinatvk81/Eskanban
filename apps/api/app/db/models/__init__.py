@@ -1,4 +1,4 @@
-from app.db.models.agency import Agency, Plan
+from app.db.models.agency import Agency, Currency, Plan, Theme
 from app.db.models.agency_neighborhood_exclusion import AgencyNeighborhoodExclusion
 from app.db.models.auth_session import AuthSession
 from app.db.models.geo import City, Neighborhood, Province
@@ -19,6 +19,8 @@ from app.db.models.user import Role, User
 
 __all__ = [
     "Agency",
+    "Currency",
+    "Theme",
     "AgencyNeighborhoodExclusion",
     "AuthSession",
     "City",

@@ -2,7 +2,7 @@
 
 import re
 import uuid
-
+from app.db.models import Agency, Currency, Plan, Role,Theme, User
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -190,4 +190,33 @@ def deactivate_user(session: Session, user_id: uuid.UUID) -> User:
     user.is_active = False
     session.flush()
     revoke_user_sessions(session, user.id)
+    return user
+
+def update_settings(
+    session: Session, *, default_theme: Theme, default_currency: Currency
+) -> Agency:
+    """Manager-only agency-wide defaults; any user without a personal override gets these."""
+    agency_id = _require_tenant(session)
+    agency = _lock_agency(session, agency_id)
+    agency.default_theme = default_theme
+    agency.default_currency = default_currency
+    session.flush()
+    return agency
+
+
+def set_user_preferences(
+    session: Session,
+    user_id: uuid.UUID,
+    *,
+    theme_override: Theme | None,
+    currency_override: Currency | None,
+) -> User:
+    """Self-service: a null value means 'use the agency default'."""
+    _require_tenant(session)
+    user = session.get(User, user_id)
+    if user is None:
+        raise UserNotFound("user not found")
+    user.theme_override = theme_override
+    user.currency_override = currency_override
+    session.flush()
     return user

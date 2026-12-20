@@ -23,6 +23,8 @@ const user: ApiUser = {
   role: "advisor",
   is_active: true,
   must_change_password: false,
+  theme_override: null,
+  currency_override: null,
 };
 
 const fetchMock = vi.fn();

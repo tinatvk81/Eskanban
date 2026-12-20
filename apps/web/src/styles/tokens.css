@@ -14,7 +14,7 @@
   --text-muted: #B4A99B;
 
   /* brand: navy + orange */
-  --navy: #0B1A33;
+  --navy: #091425;
   --navy-soft: #13294B;
   --navy-text: #F4EFE9;
   --navy-text-muted: rgba(244, 239, 233, 0.65);
@@ -47,6 +47,11 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 150ms;
   --dur-reveal: 600ms;
+
+  --fs-hero-title: clamp(1.4rem, 3.2vw, 2rem);
+  --fs-hero-body: clamp(0.95rem, 1.6vw, 1.05rem);
+  --fs-section-title: clamp(1.15rem, 2vw, 1.5rem);
+  --fs-body: 0.95rem;
 }
 
 :root[data-theme="light"] {

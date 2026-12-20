@@ -23,6 +23,7 @@ RUN groupadd --system --gid 10001 eskanban \
 
 COPY --from=builder --chown=eskanban:eskanban /app/.next/standalone ./
 COPY --from=builder --chown=eskanban:eskanban /app/.next/static ./.next/static
+COPY --from=builder --chown=eskanban:eskanban /app/public ./public
 
 USER eskanban
 EXPOSE 3000

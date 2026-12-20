@@ -14,10 +14,9 @@ export const en: Messages = {
     overviewSection: "Overview",
     propertySection: "Property management",
     listingsSection: "Listing management",
-    settingsSection: "Settings",
-    agencySettings: "Agency settings",
     accountSettings: "Account settings",
-    regionalSettings: "Language & regional settings",
+    sidebarManager: "Agency manager",
+    sidebarAdvisor: "Agency advisor",
   },
   status: {
     title: "System status",
@@ -659,11 +658,20 @@ export const en: Messages = {
     workspace: {
       displayRoleLabel: "Display role",
       displayRoleHint: "Preview only — in advisor view, only that advisor's files are shown.",
+      agencySettingsHeading: "Agency settings",
+      agencySettingsIntro: "These are agency-wide defaults. Each member can override them for themselves under Personal.",
+      defaultThemeLabel: "Default display mode",
+      defaultCurrencyLabel: "Default currency",
+      save: "Save agency settings",
+      saving: "Saving…",
+      saved: "Agency settings saved.",
     },
     personal: {
       languageLabel: "Interface language",
       themeLabel: "Display mode",
+      currencyLabel: "Currency",
     },
+    currencyOptions: { toman: "Toman", rial: "Rial" },
   },
   marketing: {
     nav: { cities: "City coverage", partners: "Partner agencies" },

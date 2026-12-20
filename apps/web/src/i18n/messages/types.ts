@@ -12,10 +12,9 @@ export type Messages = {
     overviewSection: string;
     propertySection: string;
     listingsSection: string;
-    settingsSection: string;
-    agencySettings: string;
     accountSettings: string;
-    regionalSettings: string;
+    sidebarManager: string;
+    sidebarAdvisor: string;
   };
   status: {
     title: string;
@@ -92,6 +91,7 @@ export type Messages = {
       daysAgo: string;
       weeksAgo: string;
     };
+
   };
   reports: {
     pageTitle: string;
@@ -639,8 +639,19 @@ export type Messages = {
     title: string;
     close: string;
     tabs: { workspace: string; personal: string };
-    workspace: { displayRoleLabel: string; displayRoleHint: string };
-    personal: { languageLabel: string; themeLabel: string };
+    workspace: {
+      displayRoleLabel: string;
+      displayRoleHint: string;
+      agencySettingsHeading: string;
+      agencySettingsIntro: string;
+      defaultThemeLabel: string;
+      defaultCurrencyLabel: string;
+      save: string;
+      saving: string;
+      saved: string;
+    };
+    personal: { languageLabel: string; themeLabel: string; currencyLabel: string };
+    currencyOptions: { toman: string; rial: string };
   };
     marketing: {
     nav: { cities: string; partners: string };

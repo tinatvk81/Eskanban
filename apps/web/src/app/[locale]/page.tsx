@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CitiesCoverageMap } from "@/components/CitiesCoverageMap";
+import { HeroImageCarousel } from "@/components/HeroImageCarousel";
 import { Topbar } from "@/components/Topbar";
 import { isLocale } from "@/i18n/config";
 import { getMessages } from "@/i18n/getMessages";
@@ -29,20 +30,32 @@ export default async function Home({
   const m = t.marketing;
 
   return (
-    <main className="container marketing-page">
+    <main className="marketing-page">
       <Topbar locale={locale} t={t} variant="marketing" />
-
+      <div className="marketing-page__inner">
       <section className="hero">
-        <span className="hero-tag">{m.hero.tag}</span>
-        <h1>
-          {m.hero.title}
-          <br />
-          <span className="accent">{m.hero.titleAccent}</span>
-        </h1>
-        <p>{m.hero.description}</p>
-        <Link className="btn btn-primary" href={`/${locale}/login`}>
-          {m.hero.cta}
-        </Link>
+        <HeroImageCarousel
+          images={[
+            "/images/marketing/hero1.png",
+            "/images/marketing/hero2.png",
+            "/images/marketing/hero3.png",
+            "/images/marketing/hero4.jpg",
+            "/images/marketing/hero5.png",
+          ]}
+        />
+
+        <div className="hero__content">
+          <span className="hero-tag">{m.hero.tag}</span>
+          <h1>
+            {m.hero.title}
+            <br />
+            <span className="accent">{m.hero.titleAccent}</span>
+          </h1>
+          <p>{m.hero.description}</p>
+          <Link className="btn btn-primary" href={`/${locale}/login`}>
+            {m.hero.cta}
+          </Link>
+        </div>
       </section>
 
       <section id="cities-coverage" className="cities-coverage">
@@ -100,6 +113,7 @@ export default async function Home({
           <p className="muted">{m.footer.copyright}</p>
         </div>
       </footer>
+      </div>
     </main>
   );
 }

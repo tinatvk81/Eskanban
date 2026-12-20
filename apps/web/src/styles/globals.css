@@ -9,7 +9,7 @@
 
 html {
   font-family: "Vazirmatn Variable", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-  font-size: 16px;
+  font-size: 13px;
 }
 
 body {
@@ -18,6 +18,7 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.7;
+  overflow-x: hidden;
 }
 
 a {
@@ -83,6 +84,21 @@ a {
 .btn-primary:hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
+}
+
+.marketing-page .hero__content .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.marketing-page .hero__content .btn-primary::after {
+  content: "→";
+  font-size: 1.1em;
+}
+
+html[dir="rtl"] .marketing-page .hero__content .btn-primary::after {
+  content: "←";
 }
 
 .hero h1 {
@@ -260,47 +276,67 @@ a {
 
   min-height: 100vh;
   width: 100%;
-  max-width: 1440px;
-  margin-inline: auto;
-  padding: clamp(1rem, 4vw, 2.5rem);
   background: var(--bg);
   color: var(--text);
 }
 
+.marketing-page__inner {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+  padding-block: 0 clamp(1rem, 4vw, 2.5rem);
+}
+
 .marketing-page .topbar {
-  margin-block-end: 5rem;
+  margin-block-end: 0;
+  padding: 1rem clamp(1rem, 4vw, 2.5rem);
+  background: var(--navy);
+  border-radius: 0;
+}
+
+.marketing-page .topbar .brand {
+  color: #F4EFE9;
+}
+
+.marketing-page .marketing-nav a {
+  color: rgba(244, 239, 233, 0.85);
+}
+
+.marketing-page .marketing-nav a:hover {
+  color: #E8863C;
+}
+
+.marketing-page .topbar .btn {
+  color: #F4EFE9;
+  background: rgba(244, 239, 233, 0.12);
+  border-color: rgba(244, 239, 233, 0.3);
+}
+
+.marketing-page .topbar .btn:hover {
+  border-color: var(--accent);
+}
+
+.marketing-page .hero__content {
+  max-width: 760px;
+}
+
+.marketing-page .hero__content h1 {
+  line-height: 1.4;
+  font-size: var(--fs-hero-title);
+}
+
+.marketing-page .hero__content p {
+  line-height: 1.9;
+  font-size: var(--fs-hero-body);
 }
 
 .marketing-page .hero {
-  max-width: 760px;
   margin-block-end: 4rem;
-}
-
-.marketing-page .hero h1 {
-  line-height: 1.4;
-}
-
-.marketing-page .hero p {
-  line-height: 1.9;
 }
 
 .marketing-page .card {
   background: var(--surface);
   border-color: var(--border);
-}
-
-.marketing-page .topbar .brand {
-  color: var(--accent-text);
-}
-
-.marketing-page .topbar .btn {
-  color: var(--text);
-  background: var(--surface);
-  border-color: var(--border);
-}
-
-.marketing-page .topbar .btn:hover {
-  border-color: var(--accent);
 }
 
 @media (max-width: 600px) {
@@ -356,14 +392,22 @@ a {
   color: var(--accent-text);
 }
 
+.cities-coverage h2,
+.marketing-footer h3,
+#partner-agencies h2 {
+  font-size: var(--fs-section-title);
+}
+
 .cities-coverage {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 2.5rem;
   align-items: center;
-  padding-block: 3rem;
-  background: var(--bg-alt);
+  padding: 3rem clamp(1.25rem, 4vw, 2.5rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px rgba(34, 31, 26, 0.06);
 }
 
 .cities-coverage__map {
@@ -422,32 +466,56 @@ a {
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(34, 31, 26, 0.05);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.partner-agency-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px rgba(34, 31, 26, 0.1);
+}
+
+.partner-agency-card::before {
+  content: "🏢";
+  font-size: 1.1rem;
+  line-height: 1;
 }
 
 .marketing-footer {
   margin-block-start: 4rem;
-  padding-block: 3rem;
-  border-top: 1px solid var(--border);
+  padding: 3rem clamp(1.25rem, 4vw, 2.5rem);
+  border-top: none;
+  border-radius: var(--radius-lg);
+  background: var(--navy);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 2rem;
 }
 
 .marketing-footer h3 {
-  color: var(--text-muted);
+  color: rgba(244, 239, 233, 0.6);
   font-size: 0.9rem;
   margin-block-end: 0.75rem;
 }
 
 .marketing-footer a {
   display: block;
-  color: var(--text);
+  color: #F4EFE9;
   text-decoration: none;
   margin-block-end: 0.5rem;
 }
 
 .marketing-footer a:hover {
   color: var(--accent-text);
+}
+
+.marketing-footer .brand {
+  color: #F4EFE9;
+}
+
+.marketing-footer .muted {
+  color: rgba(244, 239, 233, 0.6);
 }
 
 @media (max-width: 720px) {
@@ -1212,10 +1280,22 @@ body:has(.app-sidebar) .topbar .actions > * {
   margin-block-start: 0.75rem;
 }
 .marketing-page .hero {
+  overflow: hidden;
+  isolation: isolate;
   background: var(--navy);
   color: #F4EFE9;
-  padding: clamp(2rem, 5vw, 3.5rem);
-  border-radius: var(--radius-lg);
+  padding: clamp(2rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2.5rem);
+  border-radius: 0;
+  margin-block-start: 0;
+  aspect-ratio: 21 / 9;
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 760px) {
+  .marketing-page .hero {
+    aspect-ratio: 4 / 5;
+  }
 }
 .marketing-page .hero p {
   color: rgba(244, 239, 233, 0.75);
@@ -1223,4 +1303,63 @@ body:has(.app-sidebar) .topbar .actions > * {
 .marketing-page .hero .hero-tag {
   background: rgba(232, 134, 60, 0.2);
   color: #E8863C;
+}
+
+.hero__carousel {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero__slide {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity var(--dur-reveal) var(--ease-out);
+}
+
+.hero__slide--active {
+  opacity: 1;
+}
+
+.hero__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(9, 20, 37, 0.75) 0%, rgba(9, 20, 37, 0.55) 55%, rgba(9, 20, 37, 0.85) 100%);
+}
+
+.hero__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(244, 239, 233, 0.4);
+  background: rgba(9, 20, 37, 0.5);
+  color: #F4EFE9;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hero__arrow:hover {
+  background: rgba(9, 20, 37, 0.8);
+  border-color: var(--accent);
+}
+
+.hero__arrow--prev {
+  inset-inline-start: 1rem;
+}
+
+.hero__arrow--next {
+  inset-inline-end: 1rem;
+}
+
+.marketing-page .hero__content {
+  position: relative;
+  z-index: 1;
 }

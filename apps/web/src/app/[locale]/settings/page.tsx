@@ -39,7 +39,7 @@ export default async function SettingsPage({
     <main className="container files-page">
       <Topbar locale={locale} t={t} path="/settings" user={current.data.user} />
       <h1>{t.settings.title}</h1>
-      <SettingsPageBody locale={locale} t={t} path="/settings" user={current.data.user} />
+      <SettingsPageBody locale={locale} t={t} path="/settings" user={current.data.user} agency={current.data.agency} />
     </main>
   );
 }
