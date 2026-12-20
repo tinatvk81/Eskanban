@@ -27,10 +27,16 @@ export function HeroImageCarousel({ images, intervalMs = 6000 }: Props) {
   return (
     <div className="hero__carousel" aria-hidden="true">
       {images.map((src, i) => (
-        <div
+        <img
           key={src}
+          src={src}
+          alt=""
           className={`hero__slide${i === index ? " hero__slide--active" : ""}`}
-          style={{ backgroundImage: `url(${src})` }}
+          // first image must paint immediately; the rest can wait
+          loading={i === 0 ? "eager" : "lazy"}
+          // @ts-expect-error -- fetchPriority is valid HTML but not yet in React's TS types
+          fetchpriority={i === 0 ? "high" : "low"}
+          decoding={i === 0 ? "sync" : "async"}
         />
       ))}
 
