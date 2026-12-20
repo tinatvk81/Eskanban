@@ -31,8 +31,8 @@ export default async function Home({
 
   return (
     <main className="marketing-page">
-      <Topbar locale={locale} t={t} variant="marketing" />
       <div className="marketing-page__inner">
+      <Topbar locale={locale} t={t} variant="marketing" />
       <section className="hero">
         <HeroImageCarousel
           images={[
