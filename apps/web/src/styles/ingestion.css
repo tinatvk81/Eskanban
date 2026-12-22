@@ -11,8 +11,20 @@
 
 .ingestion-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.6rem;
+}
+
+@media (max-width: 900px) {
+  .ingestion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .ingestion-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .ingestion-source {

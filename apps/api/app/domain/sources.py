@@ -34,7 +34,7 @@ SOURCES: tuple[SourceInfo, ...] = (
     SourceInfo("divar", "دیوار", "Divar", SourceStatus.ENABLED, ("divar.ir", "www.divar.ir")),
     SourceInfo("ihome", "آی‌هوم", "iHome", SourceStatus.PLANNED, ("ihome.ir", "www.ihome.ir")),
     SourceInfo("kilid", "کیلید", "Kilid", SourceStatus.ENABLED, ("kilid.com", "www.kilid.com")),
-    SourceInfo("sesooot", "سسوت", "Sesoot", SourceStatus.ENABLED, ("sesooot.com", "www.sesooot.com")),
+    SourceInfo("sesooot", "سه‌سوت", "Sesooot", SourceStatus.ENABLED, ("sesooot.ir", "www.sesooot.ir")),
 )
 
 _BY_KEY = {s.key: s for s in SOURCES}
