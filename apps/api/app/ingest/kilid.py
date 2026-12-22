@@ -81,6 +81,32 @@ def _decode_after(text: str, marker: str, expected: type) -> Any | None:
     return value if isinstance(value, expected) else None
 
 
+def _decode_listing_for_id(text: str, external_id: str) -> dict[str, Any] | None:
+    """Find the listing object matching the detail URL among RSC references."""
+    decoder = json.JSONDecoder()
+    marker = '"listing":'
+    search_from = 0
+
+    while True:
+        position = text.find(marker, search_from)
+        if position < 0:
+            return None
+
+        start = position + len(marker)
+        fragment = text[start:].lstrip()
+
+        try:
+            value, _ = decoder.raw_decode(fragment)
+        except json.JSONDecodeError:
+            search_from = start
+            continue
+
+        if isinstance(value, dict) and str(value.get("id")) == external_id:
+            return value
+
+        search_from = start
+
+
 def parse_category_html(html: str, category_url: str) -> tuple[list[str], int]:
     """Return detail URLs and the rendered page count, without guessing pagination."""
     parsed = urlparse(category_url)
@@ -125,8 +151,8 @@ def parse_detail_html(html: str, url: str) -> dict[str, object] | OutOfScopeList
         raise ValueError("unsupported Kilid detail URL")
     external_id = match.group(1)
     joined = "\n".join(_rsc_chunks(html))
-    listing = _decode_after(joined, '"listing":', dict)
-    if not isinstance(listing, dict) or str(listing.get("id")) != external_id:
+    listing = _decode_listing_for_id(joined, external_id)
+    if listing is None:
         return None
     publisher = listing.get("publisherKind")
     if publisher != "OWNER":

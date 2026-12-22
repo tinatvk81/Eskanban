@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from app.ingest.kilid import parse_category_html, parse_detail_html
@@ -78,3 +79,41 @@ def test_kilid_rent_without_monthly_rent_is_mortgage():
     assert listing.deal_type == "mortgage"
     assert listing.deposit == 800_000_000
     assert listing.monthly_rent is None
+
+def test_kilid_detail_skips_react_listing_reference_before_actual_object():
+    listing = {
+        "id": "3725067",
+        "publisherKind": "OWNER",
+        "listingType": "BUY",
+        "location": {"label": "مشهد - عبدالمطلب"},
+        "title": "ویلایی دوطبقه",
+        "priceToman": 11_900_000_000,
+        "rentToman": "$undefined",
+        "areaM2": 76,
+        "rooms": 2,
+        "propertyType": "VILLA",
+        "specs": {},
+        "features": [],
+        "publishedAt": "2026-12-21T07:57:59.545Z",
+    }
+
+    rsc_chunk = (
+        '0:{"listing":"$27:props:children:2:props:overlayActions:props:listing"}\n'
+        f'1:{{"listing":{json.dumps(listing, ensure_ascii=False)}}}'
+    )
+
+    html = (
+        '<script>self.__next_f.push('
+        f'[1,{json.dumps(rsc_chunk, ensure_ascii=False)}]'
+        ')</script>'
+    )
+
+    raw = parse_detail_html(
+        html,
+        "https://kilid.com/detail/3725067",
+    )
+
+    assert isinstance(raw, dict)
+    assert raw["external_id"] == "3725067"
+    assert raw["district"] == "عبدالمطلب"
+    assert raw["price_total"] == 11_900_000_000
