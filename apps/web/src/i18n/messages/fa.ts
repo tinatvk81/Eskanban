@@ -481,6 +481,7 @@ export const fa: Messages = {
         divar: "دیوار",
         ihome: "آی‌هوم",
         kilid: "کیلید",
+        sesooot: "سه‌سوت",
       },
       notInInbox: "در صندوق شما نیست",
       assignee: "مسئول آگهی",

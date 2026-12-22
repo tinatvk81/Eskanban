@@ -480,6 +480,7 @@ export const en: Messages = {
         divar: "Divar",
         ihome: "iHome",
         kilid: "Kilid",
+        sesooot: "Sesooot",
       },
       notInInbox: "Not in your inbox",
       assignee: "Responsible person",

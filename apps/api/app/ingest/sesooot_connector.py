@@ -84,7 +84,28 @@ _AMENITY_FIELDS: tuple[tuple[str, str, str], ...] = (
     ("has_storage", "storage", "انباری"),
 )
 
-
+# sesooot's sub-categories only distinguish "residential" vs "commercial"
+# (see app.ingest.sesooot.SUBCATEGORIES) - there is no finer split from the
+# source structure itself. We look for an explicit keyword in the title,
+# address or sub-category label to pick a specific vocab.PROPERTY_TYPES key
+# (mirroring the keyword approach in app.ingest.divar). Anything we cannot
+# positively identify is tagged "other" rather than guessed as an apartment.
+_PROPERTY_TYPE_KEYWORDS: tuple[tuple[str, str], ...] = (
+    ("ویلایی", "villa"),
+    ("ویلا", "villa"),
+    ("کلنگی", "demolishable"),
+    ("خانه قدیمی", "old_house"),
+    ("خونه قدیمی", "old_house"),
+    ("زمین", "land"),
+    ("باغچه", "garden"),
+    ("باغ", "garden"),
+    ("مغازه", "shop"),
+    ("دفتر کار", "office"),
+    ("اداری", "office"),
+    ("تجاری", "commercial_office"),
+    ("آپارتمان", "apartment"),
+    ("اپارتمان", "apartment"),
+)
 
 
 class SesootConnector:
@@ -401,9 +422,15 @@ class SesootConnector:
         return "sale" if "فروش" in (detail.subcategory_label or "") else "rent"
 
     def _property_types(self, detail: AdDetail) -> tuple[str, ...]:
+        haystack = " ".join(
+            filter(None, (detail.title, detail.address, detail.subcategory_label))
+        )
+        for keyword, key in _PROPERTY_TYPE_KEYWORDS:
+            if keyword in haystack:
+                return (key,)
         if detail.property_type == "commercial":
-            return ("commercial",)
-        return ("residential",)
+            return ("commercial_office",)
+        return ("other",)
 
     def _seller_type(self, advertiser: str | None) -> str | None:
         if not advertiser:
