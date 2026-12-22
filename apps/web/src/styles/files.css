@@ -384,6 +384,37 @@
 
 .listings-filters { padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 
+/* Listing filter actions: separate row, aligned to the left in RTL layouts. */
+.listings-filters .listings-filter-actions {
+  grid-column: 1 / -1;
+  justify-self: end;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: 0.5rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--border);
+}
+
+.listings-filters .listings-filter-actions .files-btn {
+  width: auto;
+  min-width: 7.5rem;
+}
+
+@media (max-width: 480px) {
+  .listings-filters .listings-filter-actions {
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  .listings-filters .listings-filter-actions .files-btn {
+    flex: 1 1 auto;
+  }
+}
+
+
 .listings-board { display: grid; gap: 0.75rem; }
 
 .listings-toolbar {

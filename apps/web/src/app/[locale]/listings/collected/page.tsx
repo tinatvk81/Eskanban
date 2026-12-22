@@ -174,7 +174,7 @@ export default async function CollectedListingsPage({
             ))}
           </select>
         </label>
-        <div className="files-actions">
+        <div className="files-actions listings-filter-actions">
           <button type="submit" className="files-btn files-btn--primary">{c.applyFilter}</button>
           <a className="files-btn" href={`/${locale}/listings/collected`}>{c.clearFilters}</a>
         </div>

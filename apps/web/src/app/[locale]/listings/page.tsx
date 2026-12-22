@@ -160,7 +160,7 @@ export default async function ListingsPage({
             </select>
           </label>
         ) : null}
-        <div className="files-actions">
+        <div className="files-actions listings-filter-actions">
           <button type="submit" className="files-btn files-btn--primary">{l.applyListingFilters}</button>
           <a className="files-btn" href={`/${locale}/listings`}>{c.clearFilters}</a>
         </div>
