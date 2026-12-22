@@ -56,7 +56,8 @@ For every source, record in the "Gate log" below:
 | 2026-11-25 | sheypoor | Official API / partner access | None found by search. The JSON API the site uses is not an official developer API. |
 | 2026-11-25 | sheypoor | robots.txt | Read by owner via `curl` from WSL (HTTP 200). For `User-agent: *`, `/trumpet`, `/session`, `/search`, `/pro` and URLs containing `?` are disallowed, with the stated `page_num=` exception. The connector must not request disallowed paths or use evasion. |
 | 2026-11-26 | sheypoor | Terms and commercial crawl decision | Owner confirms they reviewed the site's terms and found no restriction preventing the intended commercial use of public listing pages. This is an owner-reported review, not an independent legal opinion. |
-| 2026-11-26 | sheypoor | Crawl decision | OWNER-APPROVED for the first connector, limited to public listing pages and compliant request paths/rates. Source remains `planned` until connector, fixtures, tests and operational checks pass. |
+| 2026-11-26 |
+| sesooot | سه‌سوت   | Sesooot  | planned | sesooot.ir           | sheypoor | Crawl decision | OWNER-APPROVED for the first connector, limited to public listing pages and compliant request paths/rates. Source remains `planned` until connector, fixtures, tests and operational checks pass. |
 
 ## Adding or removing a source
 

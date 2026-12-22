@@ -8,6 +8,7 @@ from app.ingest.contracts import ListingConnector
 from app.ingest.divar_connector import DivarConnector
 from app.ingest.kilid_connector import KilidConnector
 from app.ingest.sheypoor_connector import SheypoorConnector
+from app.ingest.sesooot_connector import SesootConnector
 
 ConnectorFactory = Callable[[], ListingConnector]
 
@@ -17,4 +18,5 @@ CONNECTORS: dict[str, ConnectorFactory] = {
     "divar": DivarConnector,
     "sheypoor": SheypoorConnector,
     "kilid": KilidConnector,
+    "sesooot": SesootConnector,
 }
