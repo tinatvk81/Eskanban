@@ -167,6 +167,16 @@
   padding-block-start: 0.25rem;
 }
 
+.files-field-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: 0.25rem;
+  color: var(--text-muted);
+  cursor: help;
+  font-size: 0.85rem;
+}
+
 /* File detail */
 .files-link { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
 .files-link:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }

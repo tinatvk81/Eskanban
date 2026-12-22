@@ -694,6 +694,13 @@ export function CityAutocomplete({
       >
         <label htmlFor="files-district">
           {labels.district}
+          <span
+            className="files-field-info"
+            title={labels.districtHint}
+            aria-label={labels.districtHint}
+          >
+            ⓘ
+          </span>
         </label>
 
         <div className="files-autocomplete-control">
@@ -766,9 +773,6 @@ export function CityAutocomplete({
           )}
         </div>
 
-        <small className="files-field-hint">
-          {labels.districtHint}
-        </small>
 
         {districtLoading && (
           <p className="files-autocomplete-status" role="status">

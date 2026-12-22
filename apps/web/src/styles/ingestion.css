@@ -159,6 +159,8 @@
   font-size: 0.9rem;
   text-align: center;
   text-decoration: none;
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
 
 .ingestion-source-open:hover,
@@ -166,25 +168,9 @@
   filter: brightness(1.15);
 }
 
-.ingestion-source-open--divar {
-  color: #ff8a80;
-  background: rgba(229, 57, 53, 0.16);
-}
 
-.ingestion-source-open--sheypoor {
-  color: #7bd88f;
-  background: rgba(46, 125, 50, 0.2);
-}
 
-.ingestion-source-open--ihome {
-  color: #cfa6ff;
-  background: rgba(123, 31, 162, 0.22);
-}
 
-.ingestion-source-open--kilid {
-  color: #ffd54f;
-  background: rgba(245, 127, 23, 0.16);
-}
 
 @media (max-width: 420px) {
   .ingestion-counters {
