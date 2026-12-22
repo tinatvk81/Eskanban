@@ -84,6 +84,59 @@ _AMENITY_FIELDS: tuple[tuple[str, str, str], ...] = (
 )
 
 
+
+
+# ---- Mashhad neighbourhood lexicon: district mined from address/title ----
+# sesooot.ir has no neighbourhood model; free text is mapped onto a canonical
+# district. Longest-then-earliest match wins; word-boundary guards stop
+# substrings like "گلهای وکیل‌آباد" from matching "گلها".
+MASHHAD_DISTRICT_NAMES: tuple[tuple[str, str], ...] = (
+    ("وکیل‌آباد", "وکیل‌آباد"), ("سجاد", "سجاد"), ("احمدآباد", "احمدآباد"),
+    ("نقویه", "نقویه"), ("امیرآباد", "امیرآباد"), ("هاشمی‌نژاد", "هاشمی‌نژاد"),
+    ("کوهسنگی", "کوهسنگی"), ("کوه سنگی", "کوهسنگی"),
+    ("طوس", "طوس"), ("خیام", "خیام"), ("فوکا", "فوکا"), ("افق", "افق"),
+    ("ده‌نو", "ده‌نو"), ("دهنو", "ده‌نو"),
+    ("عباس‌آباد", "عباس‌آباد"), ("راستی", "راستی"),
+    ("شهید کاوه", "شهید کاوه"), ("کاوه", "شهید کاوه"),
+    ("ابوذر", "ابوذر"), ("آزادشهر", "آزادشهر"), ("گلشهر", "گلشهر"),
+    ("شهرک ولی‌عصر", "شهرک ولی‌عصر"), ("ولی‌عصر", "شهرک ولی‌عصر"),
+    ("فردوسی", "فردوسی"), ("دلاویز", "دلاویز"), ("اسکناس", "اسکناس"),
+    ("برغمد", "برغمد"), ("ملک‌آباد", "ملک‌آباد"), ("سعدی", "سعدی"),
+    ("مصفا", "مصفا"), ("میثاق", "میثاق"), ("شهرک لادن", "شهرک لادن"),
+)
+
+
+def _district_regex(name):
+    sep = r"[\u200c\s]{0,2}"
+    if name.endswith("آباد") and len(name) > 4:
+        body = sep.join((re.escape(name[:-4].replace("\u200c", "")), re.escape("آباد")))
+    else:
+        body = sep.join(re.escape(part) for part in re.split(r"[\u200c\s]+", name))
+    return re.compile(r"(?<![A-Za-z0-9۰-۹آ-ی])" + body + r"(?![A-Za-z0-9۰-۹آ-ی])")
+
+
+_DISTRICT_RES = tuple(
+    (_district_regex(pattern), display) for pattern, display in MASHHAD_DISTRICT_NAMES
+)
+
+
+def _extract_district(*texts):
+    text = " ".join(t for t in texts if t)
+    if not text:
+        return None
+    text = text.replace("ي", "ی").replace("ك", "ک").replace("أ", "ا").replace("إ", "ا")
+    best_key = None
+    best_display = None
+    for rx, display in _DISTRICT_RES:
+        m = rx.search(text)
+        if m is None:
+            continue
+        key = (m.start(), -(m.end() - m.start()))
+        if best_key is None or key < best_key:
+            best_key = key
+            best_display = display
+    return best_display
+
 class SesootConnector:
     """Sesooot real-estate connector, city-scoped (default: Mashhad)."""
 
@@ -312,8 +365,11 @@ class SesootConnector:
             ev("floor", detail.floor, "sub-infos: طبقه", "html_regex")
         if detail.build_year is not None:
             ev("build_year", detail.build_year, "sub-infos: سال ساخت", "html_regex")
+        district = _extract_district(detail.address, detail.title)
         if detail.address:
             ev("address", detail.address, "آدرس", "html_regex")
+            if district:
+                ev("district", district, "آدرس/عنوان", "lexicon")
 
         return {
             # NormalizedListing-shaped keys
@@ -330,7 +386,7 @@ class SesootConnector:
             "address": detail.address,
             "location_url": None,
             "city_id": None,
-            "district": None,
+            "district": district,
             "deal_type": deal_type,
             "property_types": self._property_types(detail),
             "land_area_m2": None,
