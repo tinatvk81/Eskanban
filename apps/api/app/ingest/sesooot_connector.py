@@ -35,9 +35,9 @@ Field mapping assumptions (rename in ONE place here if mapper.py disagrees):
   sesooot sub-category is preserved in the "sesooot_subcategory" extra key.
 - property_types: ("residential",) or ("commercial",) from the sub-category.
 - amenities tokens: "elevator" / "parking" / "storage" (only when present).
-- The site has no neighbourhood level; district stays None and the free-text
-  locality/address is carried in location_raw / address (neighbourhood
-  extraction belongs to mapper.py).
+- The site has no structured neighbourhood field. The connector extracts
+  district from the free-text address/title using the shared city lexicon;
+  the original locality/address is also preserved in location_raw / address.
 - NormalizedListing has no description field; sesooot's توضیحات is passed
   through under the extra key "sesooot_description" so nothing is dropped.
 - price rows "تماس بگیرید" are observed-empty: price_total=None but the field
@@ -51,9 +51,9 @@ import time
 from collections.abc import Iterable
 from datetime import date, datetime
 
+from app.domain.districts import extract_district
 from app.ingest.contracts import FieldEvidence, OutOfScopeListing, RawListing
 from app.ingest.sesooot import (
-    AdDetail,
     CITY_SLUG_MASHHAD,
     DEAL_DEPOSIT_ONLY,
     DEAL_PRESALE,
@@ -62,6 +62,7 @@ from app.ingest.sesooot import (
     DEAL_SHORT_TERM_RENT,
     PROVINCE_FA_MASHHAD,
     SUBCATEGORIES,
+    AdDetail,
     ListingCard,
     fetch_ad_detail,
     iter_subcategory_cards,
@@ -85,57 +86,6 @@ _AMENITY_FIELDS: tuple[tuple[str, str, str], ...] = (
 
 
 
-
-# ---- Mashhad neighbourhood lexicon: district mined from address/title ----
-# sesooot.ir has no neighbourhood model; free text is mapped onto a canonical
-# district. Longest-then-earliest match wins; word-boundary guards stop
-# substrings like "گلهای وکیل‌آباد" from matching "گلها".
-MASHHAD_DISTRICT_NAMES: tuple[tuple[str, str], ...] = (
-    ("وکیل‌آباد", "وکیل‌آباد"), ("سجاد", "سجاد"), ("احمدآباد", "احمدآباد"),
-    ("نقویه", "نقویه"), ("امیرآباد", "امیرآباد"), ("هاشمی‌نژاد", "هاشمی‌نژاد"),
-    ("کوهسنگی", "کوهسنگی"), ("کوه سنگی", "کوهسنگی"),
-    ("طوس", "طوس"), ("خیام", "خیام"), ("فوکا", "فوکا"), ("افق", "افق"),
-    ("ده‌نو", "ده‌نو"), ("دهنو", "ده‌نو"),
-    ("عباس‌آباد", "عباس‌آباد"), ("راستی", "راستی"),
-    ("شهید کاوه", "شهید کاوه"), ("کاوه", "شهید کاوه"),
-    ("ابوذر", "ابوذر"), ("آزادشهر", "آزادشهر"), ("گلشهر", "گلشهر"),
-    ("شهرک ولی‌عصر", "شهرک ولی‌عصر"), ("ولی‌عصر", "شهرک ولی‌عصر"),
-    ("فردوسی", "فردوسی"), ("دلاویز", "دلاویز"), ("اسکناس", "اسکناس"),
-    ("برغمد", "برغمد"), ("ملک‌آباد", "ملک‌آباد"), ("سعدی", "سعدی"),
-    ("مصفا", "مصفا"), ("میثاق", "میثاق"), ("شهرک لادن", "شهرک لادن"),
-)
-
-
-def _district_regex(name):
-    sep = r"[\u200c\s]{0,2}"
-    if name.endswith("آباد") and len(name) > 4:
-        body = sep.join((re.escape(name[:-4].replace("\u200c", "")), re.escape("آباد")))
-    else:
-        body = sep.join(re.escape(part) for part in re.split(r"[\u200c\s]+", name))
-    return re.compile(r"(?<![A-Za-z0-9۰-۹آ-ی])" + body + r"(?![A-Za-z0-9۰-۹آ-ی])")
-
-
-_DISTRICT_RES = tuple(
-    (_district_regex(pattern), display) for pattern, display in MASHHAD_DISTRICT_NAMES
-)
-
-
-def _extract_district(*texts):
-    text = " ".join(t for t in texts if t)
-    if not text:
-        return None
-    text = text.replace("ي", "ی").replace("ك", "ک").replace("أ", "ا").replace("إ", "ا")
-    best_key = None
-    best_display = None
-    for rx, display in _DISTRICT_RES:
-        m = rx.search(text)
-        if m is None:
-            continue
-        key = (m.start(), -(m.end() - m.start()))
-        if best_key is None or key < best_key:
-            best_key = key
-            best_display = display
-    return best_display
 
 class SesootConnector:
     """Sesooot real-estate connector, city-scoped (default: Mashhad)."""
@@ -365,12 +315,13 @@ class SesootConnector:
             ev("floor", detail.floor, "sub-infos: طبقه", "html_regex")
         if detail.build_year is not None:
             ev("build_year", detail.build_year, "sub-infos: سال ساخت", "html_regex")
-        district = _extract_district(detail.address, detail.title)
+        district = extract_district("مشهد", detail.address, detail.title)
+
         if detail.address:
             ev("address", detail.address, "آدرس", "html_regex")
-            if district:
-                ev("district", district, "آدرس/عنوان", "lexicon")
 
+        if district:
+            ev("district", district, "آدرس/عنوان", "lexicon")
         return {
             # NormalizedListing-shaped keys
             "source": self.source_key,
