@@ -179,7 +179,7 @@ export default async function ListingsPage({
           }
         />
       ) : null}
-      <ListingsFeed locale={locale} t={t} sources={SOURCE_TABS} />
+      <ListingsFeed locale={locale} t={t} source={selectedSource} />
       {list.ok ? (
         list.data.items.length > 0 ? (
           <>

@@ -9,10 +9,10 @@ import { formatToman } from "@/lib/format";
 type Props = {
   locale: Locale;
   t: Messages;
-  sources: readonly string[];
+  source: string;
 };
 
-const FEED_PAGE_SIZES = [10, 20] as const;
+const FEED_PAGE_SIZE = 10;
 
 function priceText(row: CollectedListingRow, locale: Locale, t: Messages): string {
   if (row.price_total) return formatToman(row.price_total, locale, t.files.units);
@@ -21,15 +21,19 @@ function priceText(row: CollectedListingRow, locale: Locale, t: Messages): strin
   return "—";
 }
 
-export function ListingsFeed({ locale, t, sources }: Props) {
+export function ListingsFeed({ locale, t, source }: Props) {
   const c = t.listings.collected;
   const sourceLabels = c.sources as Record<string, string>;
-  const [source, setSource] = useState("");
-  const [pageSize, setPageSize] = useState<number>(10);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<CollectedListingPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+
+  // The top filter form is the single source of truth for which source to
+  // show; reset to page 1 whenever it changes.
+  useEffect(() => {
+    setPage(1);
+  }, [source]);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,7 +41,7 @@ export function ListingsFeed({ locale, t, sources }: Props) {
     setError(false);
     const q = new URLSearchParams();
     q.set("page", String(page));
-    q.set("page_size", String(pageSize));
+    q.set("page_size", String(FEED_PAGE_SIZE));
     if (source) q.set("source", source);
     fetch(`/api/listings/collected-feed?${q.toString()}`)
       .then((res) => {
@@ -56,39 +60,12 @@ export function ListingsFeed({ locale, t, sources }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [source, pageSize, page]);
+  }, [source, page]);
 
   return (
     <section className="ingestion-panel" aria-labelledby="listings-feed-title">
       <div className="files-head">
         <h2 id="listings-feed-title">{c.feedTitle}</h2>
-        <div className="files-actions">
-          <select
-            className="files-field"
-            value={source}
-            onChange={(e) => {
-              setPage(1);
-              setSource(e.target.value);
-            }}
-          >
-            <option value="">{c.allSources}</option>
-            {sources.map((key) => (
-              <option key={key} value={key}>{sourceLabels[key] ?? key}</option>
-            ))}
-          </select>
-          <select
-            className="files-field"
-            value={String(pageSize)}
-            onChange={(e) => {
-              setPage(1);
-              setPageSize(Number(e.target.value));
-            }}
-          >
-            {FEED_PAGE_SIZES.map((size) => (
-              <option key={size} value={size}>{size}</option>
-            ))}
-          </select>
-        </div>
       </div>
 
       {error ? (
