@@ -271,7 +271,7 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
 
       <section className="neighborhood-panel" aria-labelledby="agency-exclusions-list-title">
         <div className="neighborhood-list-heading">
-          <h2 id="agency-exclusions-list-title">{t.title}</h2>
+          <h2 id="agency-exclusions-list-title">محله‌های حذف‌شده</h2>
           <span className="neighborhood-count">{items.length}</span>
         </div>
 
