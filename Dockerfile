@@ -14,6 +14,7 @@ COPY apps/api/requirements.txt ./requirements.txt
 
 RUN pip install --no-cache-dir --retries 10 --timeout 180 -r requirements.txt
 
+COPY apps/api/alembic ./alembic
 COPY apps/api/app ./app
 
 RUN chown -R eskanban:eskanban /app
