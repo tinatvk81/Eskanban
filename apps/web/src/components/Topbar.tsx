@@ -66,7 +66,6 @@ export function Topbar({
             <nav className="app-sidebar__nav" aria-label={t.navigation.main}>
 
               <section className="app-sidebar__section">
-                <h2>{t.navigation.propertySection}</h2>
                 <Link href={filesHref} className="app-sidebar__link" aria-current={path.startsWith("/files") ? "page" : undefined} onClick={closeSidebar}>
                   {t.navigation.files}
                 </Link>

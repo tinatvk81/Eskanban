@@ -35,7 +35,6 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
   const [selectedCityName, setSelectedCityName] = useState("");
   const [districts, setDistricts] = useState<string[]>([]);
   const [pickerKey, setPickerKey] = useState(0);
-  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
 
   const [loading, setLoading] = useState(true);
   const [districtsLoading, setDistrictsLoading] = useState(false);
@@ -160,38 +159,9 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
   }
 
   function removeExclusion(index: number) {
-    const key = rowKey(items[index]);
     setItems((previous) => previous.filter((_, itemIndex) => itemIndex !== index));
-    setSelectedKeys((previous) => {
-      const next = new Set(previous);
-      next.delete(key);
-      return next;
-    });
     setSaved(false);
     setNotice("");
-  }
-
-  function toggleSelected(key: string) {
-    setSelectedKeys((previous) => {
-      const next = new Set(previous);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
-
-  function toggleSelectAll() {
-    setSelectedKeys((previous) =>
-      previous.size === items.length ? new Set() : new Set(items.map(rowKey)),
-    );
-  }
-
-  function bulkRemoveSelected() {
-    if (selectedKeys.size === 0) return;
-    if (!window.confirm(`${selectedKeys.size} مورد حذف شود؟`)) return;
-    setItems((previous) => previous.filter((item) => !selectedKeys.has(rowKey(item))));
-    setSelectedKeys(new Set());
-    setSaved(false);
   }
 
   function clearCity() {
@@ -220,7 +190,6 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
 
       const payload = (await response.json()) as { items?: Exclusion[] };
       if (Array.isArray(payload.items)) setItems(payload.items);
-      setSelectedKeys(new Set());
 
       setSaved(true);
     } catch {
@@ -247,8 +216,6 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
       });
     }
   });
-
-  const allSelected = items.length > 0 && selectedKeys.size === items.length;
 
   return (
     <section className="neighborhood-page">
@@ -313,59 +280,27 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
         ) : items.length === 0 ? (
           <p className="files-muted">{t.empty}</p>
         ) : (
-          <>
-            <div className="neighborhood-bulk-toolbar">
-              <label className="neighborhood-select-all">
-                <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
-                انتخاب همه
-              </label>
-
-              <div className="neighborhood-bulk-actions">
-                <button
-                  type="button"
-                  className="files-btn files-btn--danger"
-                  disabled={selectedKeys.size === 0}
-                  onClick={bulkRemoveSelected}
-                >
-                  {t.remove} ({selectedKeys.size})
-                </button>
-              </div>
-            </div>
-
-            <div className="neighborhood-groups">
-              {Array.from(cityGroups.entries()).map(([cityId, group]) => (
-                <section className="neighborhood-group" key={cityId}>
-                  <h3>{group.name}</h3>
-                  <div className="neighborhood-rules">
-                    {group.items.map(({ item, index }) => {
-                      const key = rowKey(item);
-                      return (
-                        <div className="neighborhood-rule" key={key}>
-                          <input
-                            type="checkbox"
-                            checked={selectedKeys.has(key)}
-                            onChange={() => toggleSelected(key)}
-                            aria-label={`select ${item.district}`}
-                          />
-                          <span className="neighborhood-rule__name">{item.district}</span>
-                          <span className="neighborhood-badge neighborhood-badge--exclude">
-                            Exclude
-                          </span>
-                          <button
-                            type="button"
-                            className="files-btn neighborhood-remove"
-                            onClick={() => removeExclusion(index)}
-                          >
-                            {t.remove}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
-            </div>
-          </>
+          <div className="neighborhood-groups">
+            {Array.from(cityGroups.entries()).map(([cityId, group]) => (
+              <section className="neighborhood-group" key={cityId}>
+                <h3>{group.name}</h3>
+                <div className="neighborhood-card-grid">
+                  {group.items.map(({ item, index }) => (
+                    <div className="neighborhood-card" key={rowKey(item)}>
+                      <span>{item.district}</span>
+                      <button
+                        type="button"
+                        className="files-btn neighborhood-recover"
+                        onClick={() => removeExclusion(index)}
+                      >
+                        {t.remove}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
         )}
 
         <div className="files-actions neighborhood-save">

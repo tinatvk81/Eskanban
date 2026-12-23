@@ -673,3 +673,48 @@
   border-radius: 8px;
   font-variant-numeric: tabular-nums;
 }
+
+.neighborhood-subsection {
+  margin-block-start: 0.75rem;
+}
+
+.neighborhood-subsection h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.neighborhood-card-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+}
+
+.neighborhood-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border, #333);
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.neighborhood-recover {
+  flex-shrink: 0;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .neighborhood-card-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .neighborhood-card-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
