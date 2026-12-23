@@ -435,6 +435,7 @@ export type Messages = {
       empty: string;
       filterLabel: string;
       allSources: string;
+      feedTitle: string;
       applyFilter: string;
       cityLabel: string;
       cityPlaceholder: string;

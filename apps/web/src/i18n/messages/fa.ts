@@ -451,6 +451,7 @@ export const fa: Messages = {
       empty: "آگهی‌ای با این فیلتر پیدا نشد.",
       filterLabel: "فیلتر بر اساس منبع",
       allSources: "همهٔ منابع",
+      feedTitle: "تازه‌ترین آگهی‌ها از همهٔ منابع",
       applyFilter: "اعمال فیلتر",
       cityLabel: "شهر",
       cityPlaceholder: "نام شهر را جست‌وجو کنید",

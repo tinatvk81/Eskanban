@@ -450,6 +450,7 @@ export const en: Messages = {
       empty: "No listings found for this filter.",
       filterLabel: "Filter by source",
       allSources: "All sources",
+      feedTitle: "Latest listings from all sources",
       applyFilter: "Apply filters",
       cityLabel: "City",
       cityPlaceholder: "Search for a city",

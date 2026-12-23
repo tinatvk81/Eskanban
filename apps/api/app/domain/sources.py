@@ -28,9 +28,7 @@ class SourceInfo:
 
 
 SOURCES: tuple[SourceInfo, ...] = (
-    SourceInfo(
-        "sheypoor", "شیپور", "Sheypoor", SourceStatus.ENABLED, ("sheypoor.com", "www.sheypoor.com")
-    ),
+    SourceInfo("sheypoor", "شیپور", "Sheypoor", SourceStatus.ENABLED, ("sheypoor.com", "www.sheypoor.com")),
     SourceInfo("divar", "دیوار", "Divar", SourceStatus.ENABLED, ("divar.ir", "www.divar.ir")),
     SourceInfo("ihome", "آی‌هوم", "iHome", SourceStatus.PLANNED, ("ihome.ir", "www.ihome.ir")),
     SourceInfo("kilid", "کیلید", "Kilid", SourceStatus.ENABLED, ("kilid.com", "www.kilid.com")),

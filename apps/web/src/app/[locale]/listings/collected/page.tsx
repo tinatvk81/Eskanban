@@ -14,7 +14,7 @@ import { getCurrentUser, getSessionToken } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 // Source order requested by the owner: Divar, Sheypoor, iHome, Kilid.
-const SOURCE_TABS = ["divar", "sheypoor", "ihome", "kilid"] as const;
+const SOURCE_TABS = ["divar", "sheypoor", "ihome", "kilid", "sesooot"] as const;
 type SourceTab = (typeof SOURCE_TABS)[number];
 const PAGE_SIZES = [8, 10, 20] as const;
 const DEFAULT_PAGE_SIZE = 10;

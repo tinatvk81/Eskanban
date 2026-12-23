@@ -356,6 +356,29 @@ def _to_bool(value: str | None) -> bool | None:
     return _clean(value) in _BOOL_YES
 
 
+def _valid_build_year(value: int | None) -> int | None:
+    """sesooot occasionally shows a malformed/truncated build year on the
+    source page itself (observed: "۴۰۵" instead of a 4-digit Jalali year).
+    Anything outside the plausible Jalali range is dropped rather than
+    stored, so one bad field doesn't block the rest of the listing (the
+    downstream vocab validation rejects years outside 1200-1600 and fails
+    the whole record otherwise).
+    """
+    if value is None or not (1200 <= value <= 1600):
+        return None
+    return value
+
+
+def _valid_bounded_int(value: int | None, minimum: int, maximum: int) -> int | None:
+    """Same rationale as _valid_build_year: sesooot's raw fields occasionally
+    carry a malformed/concatenated number. Anything outside the range the
+    downstream mapper itself enforces is dropped here instead of being
+    stored, so one bad field doesn't fail the whole record.
+    """
+    if value is None or not (minimum <= value <= maximum):
+        return None
+    return value
+
 def _parse_deal_type(subcat_slug: str | None, fields: dict[str, str]) -> str | None:
     for sub in SUBCATEGORIES:
         if sub.slug == subcat_slug:
@@ -443,10 +466,10 @@ def fetch_ad_detail(code: str, slug: str | None = None, timeout: float = 20.0) -
         deposit_toman=to_int(fields.get("ودیعه")),
         monthly_rent_toman=to_int(fields.get("اجاره ماهانه")),
         rent_convertible=fields.get("ودیعه و اجاره"),
-        build_year=to_int(fields.get("سال ساخت")),
-        area_m2=to_int(fields.get("متراژ")),
-        rooms=to_int(fields.get("تعداد اتاق")),
-        floor=to_int(fields.get("طبقه")),
+        build_year=_valid_build_year(to_int(fields.get("سال ساخت"))),
+        area_m2=_valid_bounded_int(to_int(fields.get("متراژ")), 0, 1_000_000),
+        rooms=_valid_bounded_int(to_int(fields.get("تعداد اتاق")), 0, 100),
+        floor=_valid_bounded_int(to_int(fields.get("طبقه")), -10, 200),
         has_elevator=_to_bool(fields.get("آسانسور")),
         has_parking=_to_bool(fields.get("پارکینگ")),
         has_storage=_to_bool(fields.get("انباری") or fields.get("انبار")),

@@ -13,11 +13,12 @@ import type { ListingPage, ListingUserOption } from "@/lib/listingTypes";
 import type { IngestionStatusResponse } from "@/lib/ingestionTypes";
 import type { VocabMap } from "@/lib/propertyTypes";
 import { getCurrentUser, getSessionToken } from "@/lib/session";
+import { ListingsFeed } from "@/components/ListingsFeed";
 
 export const dynamic = "force-dynamic";
 
 // Source order requested by the owner: Divar, Sheypoor, iHome, Kilid.
-const SOURCE_TABS = ["divar", "sheypoor", "ihome", "kilid"] as const;
+const SOURCE_TABS = ["divar", "sheypoor", "ihome", "kilid", "sesooot"] as const;
 type SourceTab = (typeof SOURCE_TABS)[number];
 const PAGE_SIZE = 20;
 
@@ -178,7 +179,7 @@ export default async function ListingsPage({
           }
         />
       ) : null}
-
+      <ListingsFeed locale={locale} t={t} sources={SOURCE_TABS} />
       {list.ok ? (
         list.data.items.length > 0 ? (
           <>
