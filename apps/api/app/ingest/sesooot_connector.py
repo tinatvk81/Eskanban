@@ -52,7 +52,7 @@ from collections.abc import Iterable
 from datetime import date, datetime
 
 from app.domain.districts import extract_district
-from app.ingest.contracts import FieldEvidence, OutOfScopeListing, RawListing
+from app.ingest.contracts import OutOfScopeListing, RawListing
 from app.ingest.sesooot import (
     CITY_SLUG_MASHHAD,
     DEAL_DEPOSIT_ONLY,
@@ -236,16 +236,16 @@ class SesootConnector:
     def _to_raw_listing(
         self, card: ListingCard | None, detail: AdDetail
     ) -> dict[str, object]:
-        evidence: list[FieldEvidence] = []
+        evidence: list[dict[str, object]] = []
 
         def ev(field_name: str, value: object, section: str, method: str) -> None:
             evidence.append(
-                FieldEvidence(
-                    field_name=field_name,
-                    value=value,
-                    source_section=section,
-                    extraction_method=method,
-                )
+                {
+                    "field_name": field_name,
+                    "value": value,
+                    "source_section": section,
+                    "extraction_method": method,
+                }
             )
 
         seller_type = self._seller_type(detail.advertiser)
@@ -303,7 +303,7 @@ class SesootConnector:
             except ValueError:
                 posted_at = None
 
-        observed: set[str] = set(e.field_name for e in evidence)
+        observed: set[str] = set(e["field_name"] for e in evidence)
         for field_name, value in (
             ("title", detail.title or None),
             ("owner_phone", detail.phone),
