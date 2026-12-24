@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CityPicker } from "@/components/CityPicker";
 import { DistrictMultiPicker } from "@/components/DistrictMultiPicker";
 import type { Messages } from "@/i18n/messages/types";
@@ -43,6 +43,7 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
   const [saveError, setSaveError] = useState(false);
   const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState("");
+  const hadItemsRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,7 +62,9 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
         if (!response.ok) throw new Error("agency_exclusions_load_failed");
 
         const payload = (await response.json()) as { items?: Exclusion[] };
-        setItems(Array.isArray(payload.items) ? payload.items : []);
+        const loaded = Array.isArray(payload.items) ? payload.items : [];
+        setItems(loaded);
+        if (loaded.length > 0) hadItemsRef.current = true;
       } catch {
         if (!controller.signal.aborted) setLoadError(true);
       } finally {
@@ -172,6 +175,12 @@ export function AgencyNeighborhoodExclusions({ messages: t }: Props) {
   }
 
   async function saveExclusions() {
+    if (items.length === 0 && hadItemsRef.current) {
+      const ok = window.confirm(
+        "لیست محدودیت‌های آژانس خالی است اما قبلاً موردی داشت. ذخیره می‌شود و همه حذف می‌شوند؟",
+      );
+      if (!ok) return;
+    }
     setSaving(true);
     setSaveError(false);
     setSaved(false);
