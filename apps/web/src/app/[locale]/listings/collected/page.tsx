@@ -69,7 +69,7 @@ export default async function CollectedListingsPage({
       : "";
   const searchQuery = query.q ? query.q.trim().slice(0, 120) : "";
   const district = query.district ? query.district.trim().slice(0, 100) : "";
-  const cityId = query.city && /^[1-9]\d{0,9}$/.test(query.city) ? query.city : "";
+  const cityId = query.city && /^[1-9]\d{0,9}$/.test(query.city) ? query.city : "514";
   const selectedDealType = query.deal_type && /^[a-z_]+$/.test(query.deal_type) ? query.deal_type : "";
   const page = query.page && /^[1-9]\d*$/.test(query.page) ? Number(query.page) : 1;
   const pageSize = query.page_size && (PAGE_SIZES as readonly number[]).includes(Number(query.page_size))

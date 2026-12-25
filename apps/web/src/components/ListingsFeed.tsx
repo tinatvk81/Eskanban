@@ -20,7 +20,8 @@ type Props = {
 type ViewMode = "card" | "list";
 type CallResult = { ok: true } | { ok: false; status: number; code?: string };
 
-const FEED_PAGE_SIZE = 10;
+const FEED_PAGE_SIZES = [10, 20, 30, 50] as const;
+const DEFAULT_FEED_PAGE_SIZE = 20;
 
 async function call(listingId: string, action: string, body?: unknown): Promise<CallResult> {
   try {
@@ -122,6 +123,7 @@ export function ListingsFeed({ locale, t, source, vocab }: Props) {
   const sourceLabels = c.sources as Record<string, string>;
   const router = useRouter();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_FEED_PAGE_SIZE);
   const [data, setData] = useState<CollectedListingPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -132,7 +134,7 @@ export function ListingsFeed({ locale, t, source, vocab }: Props) {
 
   useEffect(() => {
     setPage(1);
-  }, [source]);
+  }, [source, pageSize]);
 
   useEffect(() => {
     let cancelled = false;
@@ -140,7 +142,7 @@ export function ListingsFeed({ locale, t, source, vocab }: Props) {
     setError(false);
     const q = new URLSearchParams();
     q.set("page", String(page));
-    q.set("page_size", String(FEED_PAGE_SIZE));
+    q.set("page_size", String(pageSize));
     if (source) q.set("source", source);
     fetch(`/api/listings/collected-feed?${q.toString()}`)
       .then((res) => {
@@ -159,7 +161,7 @@ export function ListingsFeed({ locale, t, source, vocab }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [source, page]);
+  }, [source, page, pageSize]);
 
   function patchRow(id: string, changes: Partial<CollectedListingRow>) {
     setData((old) =>
@@ -255,6 +257,14 @@ export function ListingsFeed({ locale, t, source, vocab }: Props) {
           >
             {locale === "fa" ? "نمایش لیستی" : "List view"}
           </button>
+          <label className="files-field">
+            <span>{locale === "fa" ? "تعداد در صفحه" : "Per page"}</span>
+            <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+              {FEED_PAGE_SIZES.map((size) => (
+                <option key={size} value={size}>{size}</option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
 
@@ -284,9 +294,11 @@ export function ListingsFeed({ locale, t, source, vocab }: Props) {
                   <p className="feed-card__meta-line">
                     {row.city_name ?? "—"}
                     {row.district ? ` · ${row.district}` : ""}
-                    {row.built_area_m2 ? ` · ${row.built_area_m2} m²` : ""}
-                    {` · ${priceText(row, locale, t)}`}
                   </p>
+                  <p className="feed-card__meta-line">{priceText(row, locale, t)}</p>
+                  {row.built_area_m2 ? (
+                    <p className="feed-card__meta-line">{`${row.built_area_m2} m²`}</p>
+                  ) : null}
 
                   {viewMode === "card" ? (
                     <p className="feed-card__description">{descriptionText(row, locale, t)}</p>
@@ -296,7 +308,23 @@ export function ListingsFeed({ locale, t, source, vocab }: Props) {
                     <p className="feed-card__owner">
                       {row.owner_name ? row.owner_name : null}
                       {row.owner_name && row.owner_phone ? " · " : null}
-                      {row.owner_phone ? row.owner_phone : null}
+                      {row.owner_phone ? (
+                        <span
+                          className="feed-card__owner-phone"
+                          role="button"
+                          tabIndex={0}
+                          title={locale === "fa" ? "برای کپی کلیک کنید" : "Click to copy"}
+                          onClick={() => void navigator.clipboard?.writeText(row.owner_phone ?? "")}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              void navigator.clipboard?.writeText(row.owner_phone ?? "");
+                            }
+                          }}
+                        >
+                          {`${locale === "fa" ? "شماره همراه" : "Phone"}: ${row.owner_phone}`}
+                        </span>
+                      ) : null}
                     </p>
                   ) : null}
 
