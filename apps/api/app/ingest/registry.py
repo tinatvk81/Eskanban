@@ -9,6 +9,7 @@ from app.ingest.divar_connector import DivarConnector
 from app.ingest.kilid_connector import KilidConnector
 from app.ingest.sheypoor_connector import SheypoorConnector
 from app.ingest.sesooot_connector import SesootConnector
+from app.ingest.nabsh2_connector import Nabsh2Connector
 
 ConnectorFactory = Callable[[], ListingConnector]
 
@@ -19,4 +20,5 @@ CONNECTORS: dict[str, ConnectorFactory] = {
     "sheypoor": SheypoorConnector,
     "kilid": KilidConnector,
     "sesooot": SesootConnector,
+    "nabsh2": Nabsh2Connector,
 }

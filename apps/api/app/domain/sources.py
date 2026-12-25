@@ -33,6 +33,7 @@ SOURCES: tuple[SourceInfo, ...] = (
     SourceInfo("ihome", "آی‌هوم", "iHome", SourceStatus.PLANNED, ("ihome.ir", "www.ihome.ir")),
     SourceInfo("kilid", "کیلید", "Kilid", SourceStatus.ENABLED, ("kilid.com", "www.kilid.com")),
     SourceInfo("sesooot", "سه‌سوت", "Sesooot", SourceStatus.ENABLED, ("sesooot.ir", "www.sesooot.ir")),
+    SourceInfo("nabsh2", "۲نبش", "2nabsh", SourceStatus.PLANNED, ("2nabsh.com", "www.2nabsh.com")),
 )
 
 _BY_KEY = {s.key: s for s in SOURCES}
