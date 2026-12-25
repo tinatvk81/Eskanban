@@ -269,12 +269,8 @@ def list_collected(
                 "assigned_user_id": inbox.assigned_user_id,
                 "assigned_user_name": assignee.full_name if assignee else None,
             })
-        # Source records are globally discoverable, but contact details follow the
-        # same privacy rule as Property files: Manager or current assigned Advisor.
-        if ctx.role is not Role.MANAGER and (
-            inbox is None or inbox.assigned_user_id != ctx.user_id
-        ):
-            item = item.model_copy(update={"owner_name": None, "owner_phone": None})
+        # Owner contact details are shown to every advisor for collected
+        # (not-yet-assigned) listings, by product decision.
         # Personal state (pin / already added) is always the current actor's own.
         state = personal[listing.id]
         item = item.model_copy(update={

@@ -451,7 +451,15 @@ def list_collected_listings(
     The collected listings are global and returned once per SourceListing. The
     inbox join is constrained to the actor's own agency, so a foreign agency's
     inbox row can neither duplicate a listing nor leak its status/assignee.
+
+    Exact duplicates (same owner phone, city, district, built area, and price)
+    are collapsed to the earliest-seen copy; later copies are hidden entirely.
     """
+    from sqlalchemy import and_, or_
+    from sqlalchemy.orm import aliased
+
+    Earlier = aliased(SourceListing)
+
     stmt = select(SourceListing, ListingInbox)
     if actor is not None:
         stmt = stmt.outerjoin(
@@ -462,6 +470,35 @@ def list_collected_listings(
     count_stmt = select(func.count()).select_from(SourceListing)
 
     predicates = []
+
+    price_match = or_(
+        and_(Earlier.price_total.is_not(None), Earlier.price_total == SourceListing.price_total),
+        and_(
+            Earlier.deposit.is_not(None),
+            Earlier.monthly_rent.is_not(None),
+            Earlier.deposit == SourceListing.deposit,
+            Earlier.monthly_rent == SourceListing.monthly_rent,
+        ),
+    )
+    is_earlier_copy = or_(
+        Earlier.first_seen_at < SourceListing.first_seen_at,
+        and_(Earlier.first_seen_at == SourceListing.first_seen_at, Earlier.id < SourceListing.id),
+    )
+    has_earlier_duplicate = exists(
+        select(1).where(
+            Earlier.id != SourceListing.id,
+            Earlier.owner_phone.is_not(None),
+            Earlier.owner_phone == SourceListing.owner_phone,
+            Earlier.city_id == SourceListing.city_id,
+            _normalized_district_expression(Earlier.district)
+            == _normalized_district_expression(SourceListing.district),
+            Earlier.built_area_m2.is_not(None),
+            Earlier.built_area_m2 == SourceListing.built_area_m2,
+            price_match,
+            is_earlier_copy,
+        )
+    )
+    predicates.append(~has_earlier_duplicate)
 
     if source:
         predicates.append(SourceListing.source == source)
