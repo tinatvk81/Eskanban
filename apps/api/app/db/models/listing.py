@@ -380,3 +380,36 @@ class SourceListingPin(IdMixin, TenantMixin, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+class SourceListingNote(IdMixin, TenantMixin, Base):
+    """A personal, private note one user keeps on a collected SourceListing.
+    Independent of the agency inbox workflow; visible only to its author."""
+
+    __tablename__ = "source_listing_notes"
+    __table_args__ = (
+        UniqueConstraint(
+            "source_listing_id", "user_id", name="uq_source_listing_notes_user_listing"
+        ),
+        ForeignKeyConstraint(
+            ["agency_id", "user_id"],
+            ["users.agency_id", "users.id"],
+            ondelete="CASCADE",
+            name="fk_source_listing_notes_agency_user",
+        ),
+        CheckConstraint(
+            "length(trim(text)) > 0",
+            name="ck_source_listing_notes_text_nonempty",
+        ),
+    )
+
+    source_listing_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("source_listings.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    text: Mapped[str] = mapped_column(String(1000), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )

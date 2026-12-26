@@ -10,6 +10,7 @@ from app.db.models.listing import (
     SourceListing,
     SourceListingFieldEvidence,
     SourceListingHide,
+    SourceListingNote,
     SourceListingPin,
 )
 from app.db.models.mixins import IdMixin, TenantMixin, TimestampMixin
@@ -40,6 +41,7 @@ __all__ = [
     "SourceListingHide",
     "SourceListingFieldEvidence",
     "SourceListingHide",
+    "SourceListingNote",
     "SourceListingPin",
     "Role",
     "TenantMixin",

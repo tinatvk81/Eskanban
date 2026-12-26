@@ -2,6 +2,7 @@ import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_context, get_data_db, require_manager
@@ -469,3 +470,33 @@ def convert(
     prop = svc.convert_listing(db, ctx, listing_id, body.model_dump(exclude_unset=True))
     db.commit()
     return {"id": str(prop.id)}
+
+
+class ListingNoteIn(BaseModel):
+    text: str = Field(max_length=1000)
+
+
+class ListingNoteOut(BaseModel):
+    text: str | None
+
+
+@router.get("/collected/{listing_id}/note", response_model=ListingNoteOut)
+def get_collected_note(
+    listing_id: uuid.UUID,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    text = svc.get_listing_note(db, ctx, listing_id)
+    return ListingNoteOut(text=text)
+
+
+@router.put("/collected/{listing_id}/note", response_model=ListingNoteOut)
+def put_collected_note(
+    listing_id: uuid.UUID,
+    body: ListingNoteIn,
+    db: Session = Depends(get_data_db),
+    ctx: AuthContext = Depends(get_context),
+):
+    text = svc.set_listing_note(db, ctx, listing_id, body.text)
+    db.commit()
+    return ListingNoteOut(text=text)

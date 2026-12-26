@@ -26,6 +26,7 @@ from app.db.models import (
     Property,
     Role,
     SourceListing,
+    SourceListingNote,
     SourceListingPin,
     User,
     SourceListingHide,
@@ -1024,3 +1025,47 @@ def replace_agency_neighborhood_exclusions(
     session.flush()
 
     return list_agency_neighborhood_exclusions(session, actor)
+
+
+def get_listing_note(
+    session: Session, actor: AuthContext, source_listing_id: uuid.UUID
+) -> str | None:
+    """Return the current user's own note text for one listing, or None."""
+    note = session.scalar(
+        select(SourceListingNote).where(
+            SourceListingNote.source_listing_id == source_listing_id,
+            SourceListingNote.user_id == actor.user_id,
+        )
+    )
+    return note.text if note else None
+
+
+def set_listing_note(
+    session: Session, actor: AuthContext, source_listing_id: uuid.UUID, text: str
+) -> str | None:
+    """Create, update, or (if text is blank) delete the current user's own note."""
+    text = text.strip()
+    note = session.scalar(
+        select(SourceListingNote).where(
+            SourceListingNote.source_listing_id == source_listing_id,
+            SourceListingNote.user_id == actor.user_id,
+        )
+    )
+    if not text:
+        if note is not None:
+            session.delete(note)
+            session.flush()
+        return None
+
+    if note is None:
+        note = SourceListingNote(
+            agency_id=actor.agency_id,
+            source_listing_id=source_listing_id,
+            user_id=actor.user_id,
+            text=text,
+        )
+        session.add(note)
+    else:
+        note.text = text
+    session.flush()
+    return note.text
