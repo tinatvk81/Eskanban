@@ -168,6 +168,7 @@ class CollectedListingOut(BaseModel):
     is_pinned: bool = False
     already_added: bool = False
     property_id: uuid.UUID | None = None
+    note: str | None = None
 
     model_config = {"from_attributes": True}
 

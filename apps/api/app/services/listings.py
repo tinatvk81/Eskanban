@@ -730,7 +730,9 @@ def collected_personal_state(
     one file per user per source listing).
     """
     state = {
-        listing_id: {"is_pinned": False, "already_added": False, "property_id": None}
+        listing_id: {
+            "is_pinned": False, "already_added": False, "property_id": None, "note": None,
+        }
         for listing_id in source_listing_ids
     }
     if not source_listing_ids:
@@ -757,6 +759,16 @@ def collected_personal_state(
         state[source_listing_id]["already_added"] = True
         if deleted_at is None:
             state[source_listing_id]["property_id"] = property_id
+
+    note_rows = session.execute(
+        select(SourceListingNote.source_listing_id, SourceListingNote.text).where(
+            SourceListingNote.user_id == actor.user_id,
+            SourceListingNote.source_listing_id.in_(source_listing_ids),
+        )
+    ).all()
+    for source_listing_id, text in note_rows:
+        state[source_listing_id]["note"] = text
+
     return state
 
 

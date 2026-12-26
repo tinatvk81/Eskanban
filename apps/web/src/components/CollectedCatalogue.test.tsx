@@ -80,6 +80,7 @@ function makeRow(overrides: Partial<CollectedListingRow> = {}): CollectedListing
     is_pinned: false,
     already_added: false,
     property_id: null,
+    note: null,
     ...overrides,
   };
 }

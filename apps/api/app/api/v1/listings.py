@@ -278,6 +278,7 @@ def list_collected(
             "is_pinned": state["is_pinned"],
             "already_added": state["already_added"],
             "property_id": state["property_id"],
+            "note": state["note"],
         })
         items.append(item)
     total_pages = (total + page_size - 1) // page_size if total else 0

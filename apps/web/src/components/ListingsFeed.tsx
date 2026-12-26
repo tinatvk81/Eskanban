@@ -131,6 +131,9 @@ export function ListingsFeed({ locale, t, source, vocab }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [addFormId, setAddFormId] = useState<string | null>(null);
+  const [noteOpenId, setNoteOpenId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [noteSaving, setNoteSaving] = useState(false);
 
   useEffect(() => {
     setPage(1);
@@ -204,6 +207,37 @@ export function ListingsFeed({ locale, t, source, vocab }: Props) {
     }
     const message = await handleFailure(result.status, result.code);
     if (message) setActionError(message);
+  }
+
+  function openNote(row: CollectedListingRow) {
+    if (noteOpenId === row.id) {
+      setNoteOpenId(null);
+      return;
+    }
+    setNoteOpenId(row.id);
+    setNoteDraft(row.note ?? "");
+  }
+
+  async function saveNote(row: CollectedListingRow) {
+    setNoteSaving(true);
+    try {
+      const res = await fetch(`/api/listings/collected/${row.id}/note`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: noteDraft }),
+      });
+      if (res.ok) {
+        const payload = (await res.json()) as { text: string | null };
+        patchRow(row.id, { note: payload.text });
+        setNoteOpenId(null);
+        return;
+      }
+      if (res.status === 401) {
+        router.replace(`/${locale}/login`);
+      }
+    } finally {
+      setNoteSaving(false);
+    }
   }
 
   async function addToProperty(row: CollectedListingRow, values?: { city_id: number | null; deal_type: string }) {
@@ -372,7 +406,39 @@ export function ListingsFeed({ locale, t, source, vocab }: Props) {
                         {busyId === row.id ? c.addingToProperty : c.addToProperty}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className={row.note ? "files-btn files-btn--primary" : "files-btn"}
+                      onClick={() => openNote(row)}
+                    >
+                      {locale === "fa" ? "یادداشت" : "Note"}
+                    </button>
                   </div>
+
+                  {noteOpenId === row.id ? (
+                    <div className="feed-card__note">
+                      <textarea
+                        maxLength={1000}
+                        rows={3}
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                        placeholder={locale === "fa" ? "یادداشت شخصی شما..." : "Your private note..."}
+                      />
+                      <div className="files-actions">
+                        <button
+                          type="button"
+                          className="files-btn files-btn--primary"
+                          disabled={noteSaving}
+                          onClick={() => void saveNote(row)}
+                        >
+                          {noteSaving ? "..." : locale === "fa" ? "ذخیره" : "Save"}
+                        </button>
+                        <button type="button" className="files-btn" onClick={() => setNoteOpenId(null)}>
+                          {locale === "fa" ? "انصراف" : "Cancel"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
 
                   {addFormId === row.id && !row.already_added ? (
                     <QuickAddToProperty

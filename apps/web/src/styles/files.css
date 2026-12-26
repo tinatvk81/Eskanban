@@ -788,3 +788,21 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.feed-card__note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.feed-card__note textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+}

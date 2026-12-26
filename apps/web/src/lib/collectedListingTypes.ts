@@ -8,6 +8,7 @@ export type CollectedListingRow = Omit<ListingRow, "status" | "assigned_user_id"
   is_pinned: boolean;
   already_added: boolean;
   property_id: string | null;
+  note: string | null;
 };
 
 export type CollectedListingPage = {
