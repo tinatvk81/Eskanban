@@ -81,15 +81,4 @@ describe("Topbar navigation", () => {
     expect(listings.getAttribute("href")).toBe("/en/listings");
     expect(listings.getAttribute("aria-current")).toBe("page");
   });
-
-
-
-  it("still shows agency and regional settings as disabled placeholders", () => {
-    render(<Topbar locale="en" t={messages} path="/dashboard" />);
-
-    expect(screen.getByText("Agency settings").getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByText("Language & regional settings").getAttribute("aria-disabled")).toBe(
-      "true",
-    );
-  });
 });

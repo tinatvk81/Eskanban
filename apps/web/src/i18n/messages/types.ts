@@ -467,6 +467,7 @@ export type Messages = {
         ihome: string;
         kilid: string;
         sesooot: string;
+        nabsh2: string;
       };
       notInInbox: string;
       assignee: string;

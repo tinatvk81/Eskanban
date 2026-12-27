@@ -482,6 +482,7 @@ export const en: Messages = {
         ihome: "iHome",
         kilid: "Kilid",
         sesooot: "Sesooot",
+        nabsh2: "2nabsh",
       },
       notInInbox: "Not in your inbox",
       assignee: "Responsible person",

@@ -483,6 +483,7 @@ export const fa: Messages = {
         ihome: "آی‌هوم",
         kilid: "کیلید",
         sesooot: "سه‌سوت",
+        nabsh2: "۲نبش",
       },
       notInInbox: "در صندوق شما نیست",
       assignee: "مسئول آگهی",
